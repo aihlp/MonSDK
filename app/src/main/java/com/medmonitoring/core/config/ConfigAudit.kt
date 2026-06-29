@@ -6,6 +6,7 @@ import com.medmonitoring.core.domain.model.GraphSeriesType
 import com.medmonitoring.core.domain.model.SeverityLevel
 import com.medmonitoring.core.domain.model.RecordField
 import com.medmonitoring.core.domain.model.WidgetType
+import com.medmonitoring.core.ui.theme.UiNormalizationContract
 
 object ConfigAudit {
     fun validate(program: UniversalProgramDefinition, ui: ProgramUiDefinition): List<String> {
@@ -110,6 +111,7 @@ object ConfigAudit {
                 WidgetType.EventAmountWidget,
                 WidgetType.PairedVerticalWheelInputWidget,
                 WidgetType.SingleHorizontalWheelInputWidget,
+                WidgetType.ScaleSliderInputWidget,
                 WidgetType.TagGroupsWidget,
                 WidgetType.NoteWidget
             )
@@ -179,6 +181,7 @@ object ConfigAudit {
         if (visuals.components.findings.widthFraction !in 0.5f..1f) {
             errors += "Findings width fraction must be between 0.5 and 1.0"
         }
+        errors += UiNormalizationContract.normalizedDiffs(visuals)
         return errors
     }
 

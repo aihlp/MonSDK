@@ -127,18 +127,19 @@ class EventRepositoryImpl @Inject constructor(
     override suspend fun getReminders(): List<ReminderEntity> = db.reminderDao().getReminders()
     override suspend fun deleteReminder(id: String) = db.reminderDao().delete(id)
 
-    override suspend fun saveLastInput(medication: String, metricValues: Map<String, Int>) {
+    override suspend fun saveLastInput(programId: String, eventText: String, metricValues: Map<String, Double>) {
         db.lastInputDao().upsert(
             LastInputEntity(
-                medicationFullText = medication,
+                id = programId,
+                medicationFullText = eventText,
                 valuesJson = metricValues.toJsonObject()
             )
         )
     }
 
-    override suspend fun getLastInput(): Pair<String, Map<String, Int>>? {
-        val entity = db.lastInputDao().getLastInput() ?: return null
-        return entity.medicationFullText to entity.valuesJson.toIntMap()
+    override suspend fun getLastInput(programId: String): Pair<String, Map<String, Double>>? {
+        val entity = db.lastInputDao().getLastInput(programId) ?: return null
+        return entity.medicationFullText to entity.valuesJson.toDoubleMap()
     }
 
     override suspend fun clearAll() {
@@ -303,14 +304,14 @@ class EventRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun Map<String, Int>.toJsonObject(): String {
+    private fun Map<String, Double>.toJsonObject(): String {
         return buildJsonObject { forEach { (key, value) -> put(key, value) } }.toString()
     }
 
-    private fun String.toIntMap(): Map<String, Int> {
+    private fun String.toDoubleMap(): Map<String, Double> {
         return try {
             json.parseToJsonElement(this).jsonObject.mapNotNull { (key, value) ->
-                value.jsonPrimitive.intOrNull?.let { key to it }
+                value.jsonPrimitive.doubleOrNull?.let { key to it }
             }.toMap()
         } catch (_: Exception) {
             emptyMap()

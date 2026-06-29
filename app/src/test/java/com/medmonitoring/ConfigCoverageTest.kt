@@ -4,6 +4,7 @@ import com.medmonitoring.core.config.ConfigRegistry
 import com.medmonitoring.core.config.ConfigAudit
 import com.medmonitoring.core.config.ConfigStrictMode
 import com.medmonitoring.core.domain.model.*
+import com.medmonitoring.core.ui.theme.UiNormalizationContract
 import com.medmonitoring.program.bloodpressure.BloodPressureDefinitions
 import org.junit.Assert.*
 import org.junit.Test
@@ -302,9 +303,14 @@ class ConfigCoverageTest {
         val visuals = program.visualConfig
 
         assertEquals("#1565C0", visuals.theme.seedColorHex)
+        assertFalse("Dynamic color would make derived apps device-dependent", visuals.theme.useDynamicColor)
         assertTrue(visuals.severityPalette.keys.containsAll(SeverityLevel.entries))
         assertTrue(visuals.tagPalettes.keys.containsAll(TagColorRole.entries))
-        assertEquals(0, visuals.spacing.screenHorizontalDp % visuals.spacing.gridUnitDp)
+        assertEquals(UiNormalizationContract.GridUnitDp, visuals.spacing.gridUnitDp)
+        assertEquals(UiNormalizationContract.ScreenHorizontalDp, visuals.spacing.screenHorizontalDp)
+        assertTrue(visuals.spacing.chipHeightDp >= UiNormalizationContract.MinChipHeightDp)
+        assertTrue(visuals.components.appBar.iconSizeDp >= UiNormalizationContract.MinTouchTargetDp)
+        assertTrue(UiNormalizationContract.normalizedDiffs(visuals).isEmpty())
         assertEquals(emptyList<String>(), ConfigAudit.validate(program, ui))
     }
 
@@ -313,13 +319,19 @@ class ConfigCoverageTest {
         val invalid = program.copy(
             visualConfig = program.visualConfig.copy(
                 theme = program.visualConfig.theme.copy(seedColorHex = "blue"),
-                severityPalette = program.visualConfig.severityPalette - SeverityLevel.Critical
+                severityPalette = program.visualConfig.severityPalette - SeverityLevel.Critical,
+                spacing = program.visualConfig.spacing.copy(gridUnitDp = 5, chipHeightDp = 24),
+                typography = program.visualConfig.typography.copy(tabularNumbers = false, screenTitleSp = 24)
             )
         )
 
         val errors = ConfigAudit.validate(invalid, ui)
         assertTrue(errors.any { it.contains("invalid color") })
         assertTrue(errors.any { it.contains("all severity levels") })
+        assertTrue(errors.any { it.contains("grid unit") })
+        assertTrue(errors.any { it.contains("Chip height") })
+        assertTrue(errors.any { it.contains("tabular numbers") })
+        assertTrue(errors.any { it.contains("screenTitle") })
     }
 
     @Test

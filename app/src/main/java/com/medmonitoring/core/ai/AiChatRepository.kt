@@ -5,6 +5,8 @@ import com.medmonitoring.app.R
 import com.medmonitoring.core.storage.db.MedDatabase
 import com.medmonitoring.core.analytics.BaseAnalysisResult
 import com.medmonitoring.core.domain.model.UniversalProgramDefinition
+import com.medmonitoring.core.domain.model.AiOnboardingAnswerType
+import com.medmonitoring.core.domain.model.AiOnboardingQuestionConfig
 import com.medmonitoring.core.storage.entity.AiChatMessageEntity
 import com.medmonitoring.core.storage.entity.AiProgramStateEntity
 import com.medmonitoring.core.storage.entity.AiReportEntity
@@ -34,9 +36,10 @@ import javax.inject.Singleton
 class AiChatRepository @Inject constructor(
     private val db: MedDatabase,
     private val stringProvider: StringProvider,
-    program: UniversalProgramDefinition
+    private val program: UniversalProgramDefinition
 ) {
     private val programId = program.programId
+    private val onboardingQuestions = program.aiOnboardingQuestions
     private val analysisStatusTexts by lazy {
         listOf(
             stringProvider.getString(R.string.ai_status_starting_analysis),
@@ -75,7 +78,7 @@ class AiChatRepository @Inject constructor(
     suspend fun startOnboarding() {
         addAssistant(
             type = "question",
-            text = stringProvider.getString(R.string.ai_onboarding_start_question)
+            text = nextQuestionText(db.aiProfileFactDao().getFacts().map { it.key }.toSet())
         )
     }
 
@@ -354,28 +357,28 @@ class AiChatRepository @Inject constructor(
 
     private suspend fun saveOnboardingAnswer(text: String) {
         val facts = db.aiProfileFactDao().getFacts().associateBy { it.key }
-        val nextKey = AiConversationContract.onboardingKeys.firstOrNull { facts[it] == null }
-        if (nextKey == null) {
+        val nextQuestion = onboardingQuestions.firstOrNull { facts[it.key] == null }
+        if (nextQuestion == null) {
             addAssistant("text", stringProvider.getString(R.string.ai_status_onboarding_ready))
             return
         }
         val now = System.currentTimeMillis()
         db.aiProfileFactDao().upsert(
             com.medmonitoring.core.storage.entity.AiProfileFactEntity(
-                id = nextKey,
-                key = nextKey,
-                value = normalizeProfileAnswer(nextKey, text),
+                id = nextQuestion.key,
+                key = nextQuestion.key,
+                value = normalizeProfileAnswer(nextQuestion, text),
                 updatedAt = now
             )
         )
         val updatedFacts = db.aiProfileFactDao().getFacts()
         val status = when {
-            updatedFacts.size >= 8 -> "ready"
+            onboardingQuestions.all { question -> updatedFacts.any { it.key == question.key } } -> "ready"
             updatedFacts.isNotEmpty() -> "partial"
             else -> "none"
         }
         db.aiSettingsDao().upsert((db.aiSettingsDao().get() ?: AiSettingsEntity()).copy(personalizationStatus = status))
-        val next = nextQuestion(updatedFacts.map { it.key }.toSet())
+        val next = nextQuestionText(updatedFacts.map { it.key }.toSet())
         addAssistant(if (status == "ready") "status" else "question", next)
     }
 
@@ -544,7 +547,7 @@ class AiChatRepository @Inject constructor(
         val descriptionKey = recommendation.description.normalizedRecommendationText()
         return db.goalDao()
             .getForProgram(programId)
-            .filter { it.enabled && it.status != AiGoalStatus.REJECTED }
+            .filter { it.enabled || it.status in suppressedRecommendationStatuses }
             .any { goal ->
                 goal.sourceRef == recommendation.sourceRef ||
                     goal.title.normalizedRecommendationText() == titleKey ||
@@ -676,26 +679,21 @@ class AiChatRepository @Inject constructor(
         )
     }
 
-    private fun nextQuestion(doneKeys: Set<String>): String {
-        return when {
-            AiConversationContract.PROFILE_MAIN_GOAL !in doneKeys -> stringProvider.getString(R.string.ai_question_main_goal)
-            AiConversationContract.PROFILE_AGE !in doneKeys -> stringProvider.getString(R.string.ai_question_age)
-            AiConversationContract.PROFILE_GENDER !in doneKeys -> stringProvider.getString(R.string.ai_question_gender)
-            AiConversationContract.PROFILE_LIMITATIONS !in doneKeys -> stringProvider.getString(R.string.ai_question_limitations)
-            AiConversationContract.PROFILE_DAILY_MOTIVATION !in doneKeys -> stringProvider.getString(R.string.ai_question_motivation)
-            AiConversationContract.PROFILE_ROUTINE_OR_TREATMENT !in doneKeys -> stringProvider.getString(R.string.ai_question_treatment)
-            AiConversationContract.PROFILE_TRACKING_TIME !in doneKeys -> stringProvider.getString(R.string.ai_question_tracking_time)
-            AiConversationContract.PROFILE_TRACKED_TRIGGERS !in doneKeys -> stringProvider.getString(R.string.ai_question_triggers)
-            else -> stringProvider.getString(R.string.ai_status_onboarding_ready)
-        }
+    private fun nextQuestionText(doneKeys: Set<String>): String {
+        val question = onboardingQuestions.firstOrNull { it.key !in doneKeys }
+            ?: return stringProvider.getString(R.string.ai_status_onboarding_ready)
+        return question.questionKey?.let { stringProvider.getStringByName(it, question.question) } ?: question.question
     }
 
-    private fun normalizeProfileAnswer(key: String, text: String): String {
+    private fun normalizeProfileAnswer(question: AiOnboardingQuestionConfig, text: String): String {
         val trimmed = text.trim().replace(Regex("\\s+"), " ")
-        if (key != AiConversationContract.PROFILE_DAILY_MOTIVATION) return trimmed
-        return when (trimmed.normalizedYesNo()) {
-            "yes" -> "yes"
-            "no" -> "no"
+        return when (question.answerType) {
+            AiOnboardingAnswerType.YesNo -> when (trimmed.normalizedYesNo()) {
+                "yes" -> "yes"
+                "no" -> "no"
+                else -> trimmed
+            }
+            AiOnboardingAnswerType.Number -> trimmed.filter { it.isDigit() || it == '.' || it == ',' }.replace(',', '.').ifBlank { trimmed }
             else -> trimmed
         }
     }
@@ -748,7 +746,11 @@ class AiChatRepository @Inject constructor(
             "adherence" -> stringProvider.getString(R.string.ai_rec_review_pattern, target.takeUnless { it == stringProvider.getString(R.string.ai_today_context) } ?: stringProvider.getString(R.string.ai_routine))
             "dimension_frequency" -> when (severity) {
                 FindingSeverity.Positive -> stringProvider.getString(R.string.ai_rec_continue, target)
-                FindingSeverity.Risk -> stringProvider.getString(R.string.ai_rec_watch_today, target)
+                FindingSeverity.Risk -> if (dimensionKey == "symptoms") {
+                    stringProvider.getString(R.string.ai_rec_recheck, target)
+                } else {
+                    stringProvider.getString(R.string.ai_rec_watch_today, target)
+                }
                 else -> stringProvider.getString(R.string.ai_rec_track_today, target)
             }
             "dimension_combination" -> when (severity) {
@@ -770,6 +772,9 @@ class AiChatRepository @Inject constructor(
     private fun Finding.recommendationDescription(actionTitle: String): String {
         val evidence = "${localizedMessage()} ${localizedBasis()}".trim()
         val action = actionTitle.trim()
+        if (dimensionKey == "symptoms" && severity == FindingSeverity.Risk) {
+            return stringProvider.getString(R.string.ai_rec_desc_symptom_risk, action, evidence)
+        }
         return when (severity) {
             FindingSeverity.Risk -> stringProvider.getString(R.string.ai_rec_desc_risk, action, evidence)
             FindingSeverity.Positive -> stringProvider.getString(R.string.ai_rec_desc_positive, action, evidence)
@@ -822,6 +827,7 @@ class AiChatRepository @Inject constructor(
         const val MAX_RECOMMENDATION_TITLE_LENGTH = 70
         val actionStatuses = setOf(AiGoalStatus.ACCEPTED, AiGoalStatus.SCHEDULED, AiGoalStatus.ACHIEVED)
         val onboardingCaptureTypes = setOf("onboarding_start", "question")
+        val suppressedRecommendationStatuses = setOf(AiGoalStatus.REJECTED, AiGoalStatus.DELETED)
     }
 }
 

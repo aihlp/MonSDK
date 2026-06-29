@@ -17,9 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.medmonitoring.core.ui.theme.LocalProgramVisuals
 import com.medmonitoring.app.ui.MedViewModel
 import com.medmonitoring.app.ui.localizedResource
 import com.medmonitoring.core.config.ConfigStrictMode
@@ -43,17 +45,23 @@ import com.medmonitoring.core.ai.AiSettingsContract
 internal fun SettingsSheet(viewModel: MedViewModel, onDismiss: () -> Unit, onOpenAi: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val reminders by viewModel.reminders.collectAsState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp)
         ) {
             Text(
                 stringResource(R.string.settings),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = LocalProgramVisuals.current.spacing.screenHorizontalDp.dp, vertical = 12.dp)
             )
             PremiumSettings(viewModel)
             HorizontalDivider()
@@ -69,6 +77,7 @@ internal fun SettingsSheet(viewModel: MedViewModel, onDismiss: () -> Unit, onOpe
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> Unit) {
     val settings by viewModel.aiSettings.collectAsState()
@@ -99,7 +108,7 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
         ?: visibleModels.firstOrNull { it.status == "ERROR" }
         ?: visibleModels.firstOrNull()
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = LocalProgramVisuals.current.spacing.screenHorizontalDp.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(stringResource(R.string.ai_assistant), style = MaterialTheme.typography.titleMedium)
@@ -153,15 +162,16 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
         downloadStatus?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AiModeButton(
                 selected = settings.mode == AiSettingsContract.MODE_BASIC,
                 enabled = aiControlsEnabled,
                 label = stringResource(R.string.ai_basic_mode),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.widthIn(min = 160.dp),
                 onClick = { viewModel.setAiMode(AiSettingsContract.MODE_BASIC) }
             )
             AiModeButton(
@@ -172,7 +182,7 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
                 } else {
                     stringResource(R.string.ai_local_model_mode)
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.widthIn(min = 160.dp),
                 onClick = { showLocalModelDialog = true }
             )
         }
@@ -192,29 +202,30 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
                 onCheckedChange = viewModel::setAiDailyMotivation
             )
         }
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
                 enabled = aiControlsEnabled,
                 onClick = { onOpenAi(false) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.widthIn(min = 160.dp)
             ) {
                 Text(
                     stringResource(R.string.ai_open_assistant),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             FilledTonalButton(
                 enabled = aiControlsEnabled,
                 onClick = { onOpenAi(true) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.widthIn(min = 160.dp)
             ) {
                 Text(
                     stringResource(R.string.ai_configure),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -225,8 +236,9 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
             onDismissRequest = { showLocalModelDialog = false },
             title = { Text(stringResource(R.string.ai_models_title)) },
             text = {
+                val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.72f).coerceAtMost(520.dp)
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 520.dp),
+                    modifier = Modifier.heightIn(max = maxDialogHeight),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
@@ -258,7 +270,10 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
                                 if (model.recommendedRamGb >= 4) {
                                     Text(stringResource(R.string.ai_low_ram_warning), color = MaterialTheme.colorScheme.error)
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     Button(
                                         enabled = model.status != "READY",
                                         onClick = { viewModel.requestModelDownload(model.id) }
@@ -286,14 +301,19 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showLocalModelDialog = false }) { Text(stringResource(R.string.close)) }
+                TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = { showLocalModelDialog = false }
+                ) { Text(stringResource(R.string.close), maxLines = 2, overflow = TextOverflow.Clip) }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = {
                     viewModel.setAiMode(AiSettingsContract.MODE_BASIC)
                     showLocalModelDialog = false
                 }) {
-                    Text(stringResource(R.string.ai_stay_basic))
+                    Text(stringResource(R.string.ai_stay_basic), maxLines = 2, overflow = TextOverflow.Clip)
                 }
             }
         )
@@ -320,10 +340,11 @@ private fun AiModeButton(
         colors = colors,
         contentPadding = PaddingValues(horizontal = 8.dp)
     ) {
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, maxLines = 2, overflow = TextOverflow.Clip)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PremiumSettings(viewModel: MedViewModel) {
     val context = LocalContext.current
@@ -372,6 +393,10 @@ private fun PremiumSettings(viewModel: MedViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Subscriptions are restored automatically for the Google Play account currently used on this device.")
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                     Button(
                         enabled = activity != null,
                         onClick = {
@@ -384,6 +409,7 @@ private fun PremiumSettings(viewModel: MedViewModel) {
                             activity?.let { viewModel.billingManager.launchPurchase(it, config.yearlyProductId) }
                         }
                     ) { Text("$20 / year") }
+                    }
                     TextButton(onClick = { viewModel.billingManager.restorePurchases() }) {
                         Text("Restore Google Play purchase")
                     }
@@ -506,8 +532,19 @@ private fun RemindersSettings(viewModel: MedViewModel, context: Context, reminde
                     )
                 }) { Text(stringResource(R.string.create_reminder)) }
                 reminders.forEach {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${it.label} ${"%02d:%02d".format(it.hour, it.minute)}", Modifier.weight(1f))
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "${it.label} ${"%02d:%02d".format(it.hour, it.minute)}",
+                            Modifier
+                                .weight(1f)
+                                .widthIn(min = 160.dp),
+                            maxLines = 3,
+                            overflow = TextOverflow.Clip
+                        )
                         IconButton(onClick = { editing = it }) { Icon(Icons.Default.Edit, null) }
                         Switch(checked = it.enabled, onCheckedChange = { enabled ->
                             val updated = it.copy(enabled = enabled)

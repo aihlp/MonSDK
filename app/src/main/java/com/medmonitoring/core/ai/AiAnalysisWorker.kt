@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
@@ -35,12 +36,25 @@ class AiAnalysisWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         if (isLocalModelMode()) {
-            updateForeground(applicationContext.getString(R.string.ai_analysis_running))
+            val foregroundReady = updateForeground(
+                if (inputData.getString(KEY_QUESTION).isNullOrBlank()) {
+                    applicationContext.getString(R.string.ai_analysis_running)
+                } else {
+                    applicationContext.getString(R.string.ai_status_preparing_answer)
+                }
+            )
+            if (!foregroundReady) return Result.failure()
         }
-        val result = AiBackgroundAnalysisRunner(
+        val runner = AiBackgroundAnalysisRunner(
             context = applicationContext,
             expectedProgramId = inputData.getString(KEY_PROGRAM_ID).orEmpty().ifBlank { null }
-        ).run()
+        )
+        val question = inputData.getString(KEY_QUESTION).orEmpty().trim()
+        val result = if (question.isNotBlank()) {
+            runner.runQuestion(question)
+        } else {
+            runner.run()
+        }
         if (result is AiBackgroundAnalysisResult.Ready) {
             updateForeground(applicationContext.getString(R.string.ai_analysis_ready))
             if (result.notifyWhenReady) {
@@ -65,8 +79,14 @@ class AiAnalysisWorker(
         }
     }
 
-    private suspend fun updateForeground(text: String) {
-        runCatching { setForeground(createForegroundInfo(text)) }
+    private suspend fun updateForeground(text: String): Boolean {
+        return runCatching {
+            setForeground(createForegroundInfo(text))
+            true
+        }.getOrElse { error ->
+            Log.e(TAG, "Unable to start foreground AI work", error)
+            false
+        }
     }
 
     private fun createForegroundInfo(text: String): ForegroundInfo {
@@ -133,6 +153,7 @@ class AiAnalysisWorker(
         private const val ANALYSIS_NOTIFICATION_ID = 3101
         private const val OPEN_AI_CHAT_REQUEST_CODE = 3102
         private const val DATABASE_NAME = "med_database"
+        private const val TAG = "AiAnalysisWorker"
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<AiAnalysisWorker>(1, TimeUnit.DAYS).build()
@@ -153,6 +174,22 @@ class AiAnalysisWorker(
             )
         }
 
+        fun runQuestionOnce(context: Context, programId: String? = null, question: String) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                MANUAL_WORK,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<AiAnalysisWorker>()
+                    .setInputData(
+                        workDataOf(
+                            KEY_PROGRAM_ID to programId.orEmpty(),
+                            KEY_QUESTION to question
+                        )
+                    )
+                    .build()
+            )
+        }
+
         const val KEY_PROGRAM_ID = "program_id"
+        const val KEY_QUESTION = "question"
     }
 }

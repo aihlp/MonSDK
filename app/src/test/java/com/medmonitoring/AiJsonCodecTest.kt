@@ -25,13 +25,14 @@ class AiJsonCodecTest {
 
     @Test
     fun dailyDecisionAcceptsFreeTextRecommendationAndGoal() {
-        val output = """{"summary":"elevated","findingIndex":1,"recommendation":"Добавьте контекст симптомов к следующей записи и обсудите повторение с врачом.","checklist":["Записать симптомы"],"alert":true}"""
+        val output = """{"reasoning":"Симптом повторяется, метрики стабильны.","summary":"Показатели в целом стабильные, но повторяющиеся симптомы требуют внимания.","analysis":"Нужно отделить хороший уровень метрик от риска симптома.","recommendations":[{"title":"Записать симптомы","action":"Добавьте контекст симптомов к следующей записи.","rationale":"Повторение стоит обсудить с врачом, если симптом усилится."}],"checklist":["Записать симптомы"],"confidence":"medium","alert":true}"""
 
         val parsed = AiJsonCodec.parseDailyDecision(output)
 
         assertNotNull(parsed)
-        assertEquals(1, parsed?.findingIndex)
-        assertEquals("Добавьте контекст симптомов к следующей записи и обсудите повторение с врачом.", parsed?.recommendation)
+        assertEquals("Показатели в целом стабильные, но повторяющиеся симптомы требуют внимания.", parsed?.summary)
+        assertEquals("Добавьте контекст симптомов к следующей записи.", parsed?.recommendations?.firstOrNull()?.action)
+        assertEquals("medium", parsed?.confidence)
         assertEquals(listOf("Записать симптомы"), parsed?.checklist)
     }
 

@@ -6,24 +6,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddTask
@@ -46,6 +52,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,12 +60,15 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.surfaceColorAtElevation
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +102,8 @@ import com.medmonitoring.core.ui.theme.toColor
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -144,6 +156,12 @@ fun AiInsightsScreen(viewModel: MedViewModel) {
     var input by remember { mutableStateOf("") }
     var reminderDraft by remember { mutableStateOf<ReminderEntity?>(null) }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val isAtBottom by remember(messages.size, listState) {
+        derivedStateOf {
+            messages.isEmpty() || listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index == messages.lastIndex
+        }
+    }
     fun send() {
         if (input.isNotBlank() && !aiChatBusy) {
             viewModel.onSendAiMessage(input)
@@ -163,9 +181,17 @@ fun AiInsightsScreen(viewModel: MedViewModel) {
         return
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex + if (checklist.isNotEmpty()) 1 else 0)
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    LaunchedEffect(messages.size, goalPanelExpanded) {
+        if (messages.isNotEmpty() && isAtBottom) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+    LaunchedEffect(imeVisible) {
+        if (imeVisible && messages.isNotEmpty()) {
+            delay(250)
+            listState.animateScrollToItem(messages.lastIndex)
         }
     }
 
@@ -188,86 +214,124 @@ fun AiInsightsScreen(viewModel: MedViewModel) {
     val achievedToday = remember(activeGoals) { activeGoals.count { it.status == AiGoalStatus.ACHIEVED } }
     val recommendationCount = remember(visibleGoals) { visibleGoals.count { it.status == AiGoalStatus.RECOMMENDED } }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Surface(color = panelColor) {
-            Column {
-                GoalPanelHeader(
-                    expanded = goalPanelExpanded,
-                    achieved = achievedToday,
-                    total = activeGoals.size,
-                    recommendations = recommendationCount,
-                    onToggle = { viewModel.setGoalPanelExpanded(!goalPanelExpanded) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)),
+        contentWindowInsets = WindowInsets(0),
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+            ) {
+                ChatInputPanel(
+                    input = input,
+                    onInputChange = { input = it },
+                    onSend = { send() },
+                    onMenuAction = viewModel::requestAiMenuAction,
+                    enabled = !aiChatBusy,
+                    panelColor = panelColor,
+                    inputColor = userInputColor,
+                    inputContentColor = userInputContentColor
                 )
-                if (goalPanelExpanded) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (visibleGoals.isNotEmpty()) {
-                            items(visibleGoals) { goal ->
-                                GoalManagementCard(
-                                    goal = goal,
-                                    modifier = Modifier.width(320.dp),
-                                    onToggle = viewModel::onChecklistItemToggle,
-                                    onDelete = viewModel::deleteAiGoal,
-                                    onAccept = viewModel::acceptGoal,
-                                    onReject = viewModel::rejectGoal
-                                )
-                            }
-                        } else {
-                            items(slider) { slide ->
-                                StateSlide(slide)
+            }
+        }
+    ) { contentPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
+        ) {
+            Surface(color = panelColor) {
+                Column {
+                    GoalPanelHeader(
+                        expanded = goalPanelExpanded,
+                        achieved = achievedToday,
+                        total = activeGoals.size,
+                        recommendations = recommendationCount,
+                        onToggle = { viewModel.setGoalPanelExpanded(!goalPanelExpanded) }
+                    )
+                    if (goalPanelExpanded) {
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (visibleGoals.isNotEmpty()) {
+                                items(visibleGoals) { goal ->
+                                    GoalManagementCard(
+                                        goal = goal,
+                                        modifier = Modifier.width(320.dp),
+                                        onToggle = viewModel::onChecklistItemToggle,
+                                        onDelete = viewModel::deleteAiGoal,
+                                        onAccept = viewModel::acceptGoal,
+                                        onReject = viewModel::rejectGoal
+                                    )
+                                }
+                            } else {
+                                items(slider) { slide ->
+                                    StateSlide(slide)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(messages) { message ->
-                ChatMessage(
-                    message = message,
-                    goals = goals,
-                    onStartOnboarding = viewModel::startAiOnboarding,
-                    onStartMenuAction = { action, messageId ->
-                        viewModel.startAiMenuAction(
-                            action = action,
-                            messageId = messageId,
-                            onOpenReminder = {
-                                reminderDraft = ReminderEntity(
-                                    id = UUID.randomUUID().toString(),
-                                    type = defaultReminderType?.id.orEmpty(),
-                                    label = defaultReminderLabel,
-                                    hour = 19,
-                                    minute = 30,
-                                    repeat = "Daily",
-                                    enabled = true
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 12.dp)
+                ) {
+                    items(messages, key = { it.id }) { message ->
+                        ChatMessage(
+                            message = message,
+                            goals = goals,
+                            onStartOnboarding = viewModel::startAiOnboarding,
+                            onStartMenuAction = { action, messageId ->
+                                viewModel.startAiMenuAction(
+                                    action = action,
+                                    messageId = messageId,
+                                    onOpenReminder = {
+                                        reminderDraft = ReminderEntity(
+                                            id = UUID.randomUUID().toString(),
+                                            type = defaultReminderType?.id.orEmpty(),
+                                            label = defaultReminderLabel,
+                                            hour = 19,
+                                            minute = 30,
+                                            repeat = "Daily",
+                                            enabled = true
+                                        )
+                                    }
                                 )
-                            }
+                            },
+                            onDeleteMessage = viewModel::dismissAiMenuAction,
+                            onAcceptGoal = viewModel::acceptGoal,
+                            onRejectGoal = viewModel::rejectGoal,
+                            onToggleGoal = viewModel::onChecklistItemToggle,
+                            onDeleteGoal = viewModel::deleteAiGoal
                         )
-                    },
-                    onDeleteMessage = viewModel::dismissAiMenuAction,
-                    onAcceptGoal = viewModel::acceptGoal,
-                    onRejectGoal = viewModel::rejectGoal,
-                    onToggleGoal = viewModel::onChecklistItemToggle,
-                    onDeleteGoal = viewModel::deleteAiGoal
-                )
+                    }
+                }
+                if (!isAtBottom && messages.isNotEmpty()) {
+                    FilledIconButton(
+                        onClick = { scope.launch { listState.animateScrollToItem(messages.lastIndex) } },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp)
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+                    }
+                }
             }
         }
-        ChatInputPanel(
-                input = input,
-                onInputChange = { input = it },
-                onSend = { send() },
-                onMenuAction = viewModel::requestAiMenuAction,
-                enabled = !aiChatBusy,
-                panelColor = panelColor,
-                inputColor = userInputColor,
-                inputContentColor = userInputContentColor
-            )
+    }
     }
     reminderDraft?.let { reminder ->
         ChatReminderEditorDialog(
@@ -283,6 +347,7 @@ fun AiInsightsScreen(viewModel: MedViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChatInputPanel(
     input: String,
@@ -295,101 +360,103 @@ private fun ChatInputPanel(
     inputContentColor: androidx.compose.ui.graphics.Color
 ) {
     val density = LocalDensity.current
-    val imeBottom = WindowInsets.ime.getBottom(density)
-    val navigationBottom = WindowInsets.navigationBars.getBottom(density)
-    val imeVisible = imeBottom > 0
-    val imeOffset = with(density) { (imeBottom - navigationBottom).coerceAtLeast(0).toDp() }
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
     val canSend = enabled && input.isNotBlank()
     Surface(
         color = panelColor,
         tonalElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .offset(y = -imeOffset)
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 12.dp,
-                    top = 8.dp,
-                    end = 12.dp,
-                    bottom = 8.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = onInputChange,
-                    modifier = Modifier.weight(1f),
-                    enabled = enabled,
-                    shape = MaterialTheme.shapes.medium,
-                    placeholder = { Text(stringResource(R.string.ai_type_message)) },
-                    minLines = 1,
-                    maxLines = 2,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = inputColor,
-                        unfocusedContainerColor = inputColor,
-                        disabledContainerColor = inputColor,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        focusedPlaceholderColor = inputContentColor.copy(alpha = 0.72f),
-                        unfocusedPlaceholderColor = inputContentColor.copy(alpha = 0.72f),
-                        disabledPlaceholderColor = inputContentColor.copy(alpha = 0.52f),
-                        focusedTextColor = inputContentColor,
-                        unfocusedTextColor = inputContentColor,
-                        disabledTextColor = inputContentColor.copy(alpha = 0.72f)
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() })
-                )
-                FilledIconButton(
-                    enabled = canSend,
-                    onClick = onSend,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = inputContentColor,
-                        contentColor = inputColor,
-                        disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    )
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.ai_send))
-                }
-            }
-            Row(
-                modifier = Modifier
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(
+                        start = 12.dp,
+                        top = 8.dp,
+                        end = 12.dp,
+                        bottom = 8.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                OutlinedButton(enabled = enabled, onClick = { onMenuAction(AiMenuAction.BASIC_ANALYSIS) }) {
-                    Text(stringResource(R.string.ai_basic_analysis))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = onInputChange,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp, max = 150.dp),
+                        enabled = enabled,
+                        shape = MaterialTheme.shapes.medium,
+                        placeholder = { Text(stringResource(R.string.ai_type_message)) },
+                        minLines = 1,
+                        maxLines = 5,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = inputColor,
+                            unfocusedContainerColor = inputColor,
+                            disabledContainerColor = inputColor,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            focusedPlaceholderColor = inputContentColor.copy(alpha = 0.72f),
+                            unfocusedPlaceholderColor = inputContentColor.copy(alpha = 0.72f),
+                            disabledPlaceholderColor = inputContentColor.copy(alpha = 0.52f),
+                            focusedTextColor = inputContentColor,
+                            unfocusedTextColor = inputContentColor,
+                            disabledTextColor = inputContentColor.copy(alpha = 0.72f)
+                        ),
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Send,
+                            autoCorrectEnabled = false
+                        ),
+                        keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() })
+                    )
+                    FilledIconButton(
+                        enabled = canSend,
+                        onClick = onSend,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = inputContentColor,
+                            contentColor = inputColor,
+                            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        )
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.ai_send))
+                    }
                 }
-                OutlinedButton(enabled = enabled, onClick = { onMenuAction(AiMenuAction.AI_ANALYSIS) }) {
-                    Text(stringResource(R.string.ai_model_analysis))
-                }
-                OutlinedButton(enabled = enabled, onClick = { onMenuAction(AiMenuAction.CONFIGURE_AI) }) {
-                    Text(stringResource(R.string.ai_configure))
-                }
-                OutlinedButton(enabled = enabled, onClick = { onMenuAction(AiMenuAction.SET_REMINDER) }) {
-                    Text(stringResource(R.string.ai_menu_set_reminder_short))
-                }
-                OutlinedButton(enabled = enabled, onClick = { onMenuAction(AiMenuAction.RECOMMEND_GOAL) }) {
-                    Text(stringResource(R.string.ai_menu_recommend_goal_short))
-                }
-                OutlinedButton(enabled = enabled, onClick = { onMenuAction(AiMenuAction.CLEAR_HISTORY) }) {
-                    Text(stringResource(R.string.ai_menu_clear_history_short))
+                if (!imeVisible) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(end = 12.dp)
+                    ) {
+                        item { ChatCommandButton(enabled, stringResource(R.string.ai_basic_analysis)) { onMenuAction(AiMenuAction.BASIC_ANALYSIS) } }
+                        item { ChatCommandButton(enabled, stringResource(R.string.ai_model_analysis)) { onMenuAction(AiMenuAction.AI_ANALYSIS) } }
+                        item { ChatCommandButton(enabled, stringResource(R.string.ai_configure)) { onMenuAction(AiMenuAction.CONFIGURE_AI) } }
+                        item { ChatCommandButton(enabled, stringResource(R.string.ai_menu_set_reminder_short)) { onMenuAction(AiMenuAction.SET_REMINDER) } }
+                        item { ChatCommandButton(enabled, stringResource(R.string.ai_menu_recommend_goal_short)) { onMenuAction(AiMenuAction.RECOMMEND_GOAL) } }
+                        item { ChatCommandButton(enabled, stringResource(R.string.ai_menu_clear_history_short)) { onMenuAction(AiMenuAction.CLEAR_HISTORY) } }
+                    }
                 }
             }
-        }
+    }
+}
+
+@Composable
+private fun ChatCommandButton(
+    enabled: Boolean,
+    label: String,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        enabled = enabled,
+        modifier = Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .widthIn(min = 112.dp, max = 196.dp),
+        onClick = onClick
+    ) {
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -397,7 +464,7 @@ private fun ChatInputPanel(
 private fun StateSlide(slide: AiSliderItem) {
     val neutral = LocalProgramVisuals.current.severityPalette.getValue(SeverityLevel.Neutral)
     Card(
-        modifier = Modifier.width(300.dp).height(112.dp),
+        modifier = Modifier.width(320.dp).defaultMinSize(minHeight = 144.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -430,7 +497,7 @@ private fun GoalPanelHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.ai_today), fontWeight = FontWeight.SemiBold)
+            SectionTitle(stringResource(R.string.ai_today))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp), tint = normal)
                 Text("$achieved/$total", style = MaterialTheme.typography.labelLarge)
@@ -573,10 +640,10 @@ private fun ChatMessage(
                 }
                 if (message.type == "menu_action" && menuAction != null) {
                     val palette = LocalProgramVisuals.current.severityPalette
-                    Row(
+                    FlowRow(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         GoalActionButton(
                             label = stringResource(R.string.ai_start),
@@ -741,12 +808,11 @@ private fun GoalManagementCard(
                 )
             }
             if (isRecommendation) {
-                Row(
+                FlowRow(
                     Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GoalActionButton(
                         label = stringResource(R.string.ai_add_to_goals),
@@ -762,12 +828,11 @@ private fun GoalManagementCard(
                     )
                 }
             } else {
-                Row(
+                FlowRow(
                     Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GoalActionButton(
                         label = if (isAchieved) stringResource(R.string.ai_achieved) else stringResource(R.string.ai_achieve),
@@ -804,7 +869,7 @@ private fun GoalActionButton(
             label,
             Modifier.padding(start = 6.dp),
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }

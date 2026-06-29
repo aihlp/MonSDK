@@ -42,8 +42,25 @@ object BloodPressureDefinitions {
                 outlineVariant = "#F0F0F0",
                 error = "#DC2626",
                 onError = "#FFFFFF"
-            )
+            ),
+            darkColors = StaticColorSchemeConfig(
+                primary = "#90CAF9",
+                onPrimary = "#0B253A",
+                primaryContainer = "#1E3A5F",
+                secondary = "#EF9A9A",
+                onSecondary = "#3B1111",
+                surface = "#111318",
+                surfaceVariant = "#1F2937",
+                onSurface = "#E5E7EB",
+                onSurfaceVariant = "#CBD5E1",
+                outline = "#64748B",
+                outlineVariant = "#334155",
+                error = "#FCA5A5",
+                onError = "#450A0A"
+            ),
+            useDynamicColor = false
         ),
+        spacing = SpacingConfig(chipHeightDp = 32),
         severityPalette = mapOf(
             SeverityLevel.Normal to SemanticColorConfig("#16A34A", "#F0FDF4", "#BBF7D0"),
             SeverityLevel.Elevated to SemanticColorConfig("#D97706", "#FFFBEB", "#FDE68A"),
@@ -482,6 +499,10 @@ object BloodPressureDefinitions {
                 "ai_notification_title_health_insights"
             )
         ),
+        aiPromptRoles = AiPromptRoleConfig(
+            periodAnalysisRole = "You are a blood pressure monitoring data analyst.",
+            chatRole = "You are a calm health assistant with blood pressure, pulse, medication, and context-tag data."
+        ),
         premiumConfig = PremiumConfig(
             monthlyProductId = "subs_monthly_2usd",
             yearlyProductId = "subs_yearly_20usd",
@@ -531,15 +552,23 @@ object BloodPressureDefinitions {
             MetricSpec("pulse", "Pulse", "bpm", role = StatisticRole.Secondary, meaningfulDifference = 5.0, dangerousHigh = 130.0, labelKey = "pulse")
         ),
         actions = listOf(
-            EventSpec("medication", statuses = listOf("taken", "missed"))
+            EventSpec(
+                "medication",
+                statuses = listOf("taken", "missed"),
+                adherence = ActionAdherenceConfig(
+                    positiveStatus = "taken",
+                    negativeStatus = "missed",
+                    scheduleType = AdherenceScheduleType.DAILY
+                )
+            )
         ),
         tagGroups = listOf(
-            DimensionSpec("healthy", "Healthy", "group_healthy"),
-            DimensionSpec("unhealthy", "Unhealthy", "group_unhealthy"),
-            DimensionSpec("symptoms", "Symptoms", "group_symptoms"),
-            DimensionSpec("other_medications", "Other Medications", "group_other_medications"),
-            DimensionSpec("custom", "Custom", "group_custom"),
-            DimensionSpec("time_of_day", "Time of day", "group_time_of_day")
+            DimensionSpec("healthy", "Healthy", "group_healthy", DimensionRole.Helpful),
+            DimensionSpec("unhealthy", "Unhealthy", "group_unhealthy", DimensionRole.Harmful),
+            DimensionSpec("symptoms", "Symptoms", "group_symptoms", DimensionRole.Symptom),
+            DimensionSpec("other_medications", "Other Medications", "group_other_medications", DimensionRole.Medication),
+            DimensionSpec("custom", "Custom", "group_custom", DimensionRole.Custom),
+            DimensionSpec("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
         ),
         rules = listOf(
             AverageMetricRule(metricKey = "systolic"),

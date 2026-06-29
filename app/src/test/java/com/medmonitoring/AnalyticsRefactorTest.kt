@@ -6,13 +6,16 @@ import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagRule
 import com.medmonitoring.core.domain.model.AnalysisLevel
 import com.medmonitoring.core.domain.model.AnalyticsThresholds
+import com.medmonitoring.core.domain.model.ActionConfig
 import com.medmonitoring.core.domain.model.DataQuality
 import com.medmonitoring.core.domain.model.DimensionSpec
+import com.medmonitoring.core.domain.model.DimensionRole
 import com.medmonitoring.core.domain.model.Measurement
 import com.medmonitoring.core.domain.model.MedicationStatus
 import com.medmonitoring.core.domain.model.MetricSpec
 import com.medmonitoring.core.domain.model.ProgramAnalyticsSchema
 import com.medmonitoring.core.domain.model.RecordDimension
+import com.medmonitoring.core.domain.model.RecordEvent
 import com.medmonitoring.core.domain.model.RecordSource
 import com.medmonitoring.core.domain.model.SourceType
 import com.medmonitoring.core.domain.model.StatisticRole
@@ -63,6 +66,24 @@ class AnalyticsRefactorTest {
     }
 
     @Test
+    fun actionStatusesDoNotImplyAdherenceWithoutScheduleModel() {
+        val schema = ProgramAnalyticsSchema(
+            metrics = listOf(MetricSpec("glucose", "Glucose", "mmol/L")),
+            actions = listOf(ActionConfig("medication", listOf("taken", "missed"))),
+            tagGroups = emptyList(),
+            rules = listOf(AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed")),
+            thresholds = AnalyticsThresholds(minRecordsForFindings = 3)
+        )
+        val records = (1..5).map { activityRecord("taken-$it", actionStatus = "taken") } +
+            activityRecord("missed-1", actionStatus = "missed")
+
+        val analytics = AnalyticsEngine().calculate(records, schema)
+
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
+        assertFalse(analytics.allFindings.any { it.sourceRuleId.startsWith("adherence") })
+    }
+
+    @Test
     fun testAnalysisLevels() {
         val engine = AnalyticsEngine()
         val schema = ProgramAnalyticsSchema(metrics = emptyList(), actions = emptyList(), tagGroups = emptyList(), rules = emptyList())
@@ -101,6 +122,31 @@ class AnalyticsRefactorTest {
 
         assertEquals(10, analytics.showcaseFindings.size)
         assertEquals(12, analytics.allFindings.size)
+    }
+
+    @Test
+    fun dimensionSeverityComesFromAnalyticsSchemaRoleNotGroupName() {
+        val schema = ProgramAnalyticsSchema(
+            metrics = emptyList(),
+            actions = emptyList(),
+            tagGroups = listOf(DimensionSpec("trigger_food", "Trigger food", role = DimensionRole.Harmful)),
+            rules = listOf(FrequentTagRule("trigger_food")),
+            thresholds = AnalyticsThresholds(minRecordsForFindings = 3, minOccurrencesForTag = 3)
+        )
+        val records = (1..4).map { index ->
+            UserRecord(
+                id = "trigger-$index",
+                programId = "test",
+                timestamp = Instant.now(),
+                dimensions = listOf(RecordDimension("trigger_food", "sweets", "Sweets")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        }
+
+        val analytics = AnalyticsEngine().calculate(records, schema)
+
+        assertEquals(com.medmonitoring.core.domain.model.FindingSeverity.Risk, analytics.allFindings.first().severity)
     }
 
     @Test
@@ -146,12 +192,12 @@ class AnalyticsRefactorTest {
         updatedAt = Instant.now()
     )
 
-    private fun activityRecord(id: String, value: Double = 1000.0) = UserRecord(
+    private fun activityRecord(id: String, value: Double = 1000.0, actionStatus: String? = null) = UserRecord(
         id = id,
         programId = "activity",
         timestamp = Instant.now(),
         measurements = listOf(Measurement("sys", value, "mmHg")),
-        events = emptyList(),
+        events = actionStatus?.let { listOf(RecordEvent("medication", "Medication", it, null, null)) }.orEmpty(),
         dimensions = emptyList(),
         quality = DataQuality(),
         source = RecordSource(SourceType.MANUAL),

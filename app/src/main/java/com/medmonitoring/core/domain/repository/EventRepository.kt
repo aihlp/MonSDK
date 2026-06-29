@@ -32,8 +32,8 @@ interface EventRepository {
     suspend fun getReminders(): List<ReminderEntity>
     suspend fun deleteReminder(id: String)
 
-    suspend fun saveLastInput(eventText: String, metricValues: Map<String, Int>)
-    suspend fun getLastInput(): Pair<String, Map<String, Int>>?
+    suspend fun saveLastInput(programId: String, eventText: String, metricValues: Map<String, Double>)
+    suspend fun getLastInput(programId: String): Pair<String, Map<String, Double>>?
 
     suspend fun clearAll()
 }

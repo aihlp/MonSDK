@@ -1,5 +1,8 @@
 package com.medmonitoring.core.normalization
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.medmonitoring.core.domain.model.ComputedMetricFormula
 import com.medmonitoring.core.domain.model.Measurement
 import com.medmonitoring.core.domain.model.NormalizedObservation
 import com.medmonitoring.core.domain.model.RawSourceEvent
@@ -19,7 +22,8 @@ import javax.inject.Singleton
 @Singleton
 class NormalizerService @Inject constructor(
     private val repository: EventRepository,
-    private val program: UniversalProgramDefinition
+    private val program: UniversalProgramDefinition,
+    @param:ApplicationContext private val context: Context
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val zoneId: ZoneId get() = ZoneId.systemDefault()
@@ -162,9 +166,40 @@ class NormalizerService @Inject constructor(
         ))
     }
 
-    private fun JsonObject.measurementsFrom() = program.metricComponents.mapNotNull { metric ->
-        (this["measurements"]?.jsonObject?.get(metric.id)?.jsonPrimitive?.doubleOrNull ?: this[metric.id]?.jsonPrimitive?.doubleOrNull)
-            ?.let { Measurement(metric.id, it, metric.unit) }
+    private fun JsonObject.measurementsFrom(): List<Measurement> {
+        val directValues = program.metricComponents.mapNotNull { metric ->
+            (this["measurements"]?.jsonObject?.get(metric.id)?.jsonPrimitive?.doubleOrNull ?: this[metric.id]?.jsonPrimitive?.doubleOrNull)
+                ?.let { metric.id to it }
+        }.toMap()
+        val sourceValues = directValues + profileMetricValues()
+        val computedValues = program.metricComponents.mapNotNull { metric ->
+            val computed = metric.computedFrom ?: return@mapNotNull null
+            val value = when (computed.formula) {
+                ComputedMetricFormula.BMI -> {
+                    val weightKg = sourceValues[computed.sourceMetricIds.getOrNull(0)]
+                    val heightCm = sourceValues[computed.sourceMetricIds.getOrNull(1)]
+                    if (weightKg == null || heightCm == null || heightCm <= 0.0) null
+                    else weightKg / ((heightCm / 100.0) * (heightCm / 100.0))
+                }
+            }
+            value?.let { metric.id to it }
+        }.toMap()
+        val values = directValues + computedValues
+        return program.metricComponents.mapNotNull { metric ->
+            values[metric.id]?.let { Measurement(metric.id, it, metric.unit) }
+        }
+    }
+
+    private fun profileMetricValues(): Map<String, Double> {
+        val preferences = context.getSharedPreferences("program_profile_metrics", Context.MODE_PRIVATE)
+        return program.metricComponents.mapNotNull { metric ->
+            if (metric.id == "height") {
+                val stored = preferences.getFloat("${program.programId}.${metric.id}", Float.NaN)
+                if (stored.isNaN()) metric.defaultValue?.let { metric.id to it.toDouble() } else metric.id to stored.toDouble()
+            } else {
+                null
+            }
+        }.toMap()
     }
     private fun JsonObject.eventsFrom(): List<RecordEvent> {
         val explicit = this["events"]?.jsonArray?.mapNotNull { element ->

@@ -19,7 +19,8 @@ data class AiGenerationRequest(
     val model: AiModelSpec,
     val grammar: String,
     val maxTokens: Int = 36,
-    val temperature: Float = 0.1f
+    val temperature: Float = 0.1f,
+    val timeoutMillis: Long = 20 * 60 * 1000L
 )
 
 @Singleton
@@ -34,13 +35,20 @@ class LlamaCppAiEngine @Inject constructor(
         try {
             val modelFile = File(context.filesDir, "ai_models/${spec.filename}")
             require(modelFile.exists()) { "GGUF file is missing: ${modelFile.absolutePath}" }
+            Log.i(
+                "AiRuntime",
+                "Starting local generation model=${spec.id} promptChars=${request.prompt.length} maxTokens=${request.maxTokens} timeoutMs=${request.timeoutMillis}"
+            )
             AndroidLlamaRuntime.generate(
                 modelPath = modelFile.absolutePath,
                 prompt = qwenPrompt(request.prompt),
                 grammar = request.grammar,
                 maxTokens = request.maxTokens,
-                temperature = request.temperature
-            )
+                temperature = request.temperature,
+                timeoutMillis = request.timeoutMillis
+            ).also {
+                Log.i("AiRuntime", "Local generation finished model=${spec.id} outputChars=${it.length}")
+            }
         } finally {
             AiLocalGenerationGate.leave()
         }
@@ -78,10 +86,10 @@ object AndroidLlamaRuntime {
         }
     }
 
-    fun generate(modelPath: String, prompt: String, grammar: String, maxTokens: Int, temperature: Float): String {
+    fun generate(modelPath: String, prompt: String, grammar: String, maxTokens: Int, temperature: Float, timeoutMillis: Long): String {
         check(isAvailable) { "llama.cpp Android runtime is unavailable" }
         return runCatching {
-            nativeGenerate(modelPath, prompt, grammar, maxTokens, temperature)
+            nativeGenerate(modelPath, prompt, grammar, maxTokens, temperature, timeoutMillis)
         }.getOrElse { error ->
             throw IllegalStateException(
                 "llama.cpp Android runtime failed to generate a grammar-constrained response.",
@@ -95,6 +103,7 @@ object AndroidLlamaRuntime {
         prompt: String,
         grammar: String,
         maxTokens: Int,
-        temperature: Float
+        temperature: Float,
+        timeoutMillis: Long
     ): String
 }

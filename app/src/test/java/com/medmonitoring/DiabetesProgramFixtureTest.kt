@@ -1,15 +1,14 @@
 package com.medmonitoring
 
 import com.medmonitoring.core.analytics.AnalyticsEngine
-import com.medmonitoring.core.analytics.AverageMetricRule
-import com.medmonitoring.core.analytics.ExtremeValueRule
+import com.medmonitoring.core.analytics.AnalyticsUnitFormatter
 import com.medmonitoring.core.config.ConfigAudit
 import com.medmonitoring.core.domain.model.*
+import com.medmonitoring.core.domain.model.MetricUnitFormatter
 import com.medmonitoring.core.program.GenericProgramRecordMapper
-import com.medmonitoring.core.program.ProgramModuleDefinition
 import com.medmonitoring.core.ai.AiModelRegistry
 import com.medmonitoring.core.ai.AiPromptBuilder
-import com.medmonitoring.core.premium.PremiumConfig
+import com.medmonitoring.program.diabetes.DiabetesProgramModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,21 +16,139 @@ import org.junit.Test
 import java.time.Instant
 
 class DiabetesProgramFixtureTest {
+    private val module = DiabetesProgramModule
+
     @Test
     fun diabetesProgramPassesConfigAuditWithoutBaseCodeChanges() {
-        assertEquals(emptyList<String>(), ConfigAudit.validate(DiabetesProgramFixture.program, DiabetesProgramFixture.ui))
+        assertEquals(emptyList<String>(), ConfigAudit.validate(module.program, module.ui))
     }
 
     @Test
-    fun diabetesProgramUsesGlucoseAsPrimaryHealthConnectMetric() {
-        val mappings = DiabetesProgramFixture.program.integrations.healthConnectMappings
+    fun diabetesProgramUsesGlucoseAndWeightAsPrimaryHealthConnectMetrics() {
+        val mappings = module.program.integrations.healthConnectMappings
 
         assertEquals(
-            setOf(HealthConnectRecordType.BLOOD_GLUCOSE),
+            setOf(HealthConnectRecordType.BLOOD_GLUCOSE, HealthConnectRecordType.WEIGHT),
             mappings.filter { it.role == HealthConnectMappingRole.PRIMARY_METRIC }.map { it.recordType }.toSet()
         )
         assertFalse(mappings.any { it.recordType == HealthConnectRecordType.BLOOD_PRESSURE })
-        assertEquals(mapOf("level" to "glucose"), mappings.first().metricMappings)
+        assertEquals(mapOf("level" to "glucose"), mappings.first { it.recordType == HealthConnectRecordType.BLOOD_GLUCOSE }.metricMappings)
+        assertEquals(mapOf("weight" to "weight"), mappings.first { it.recordType == HealthConnectRecordType.WEIGHT }.metricMappings)
+    }
+
+    @Test
+    fun diabetesProgramUsesBloodPressureContextCollectionPattern() {
+        val mappings = module.program.integrations.healthConnectMappings
+        val contextMappings = mappings.filter { it.role == HealthConnectMappingRole.CONTEXT_TAG }
+
+        assertEquals(
+            setOf(
+                HealthConnectRecordType.STEPS,
+                HealthConnectRecordType.EXERCISE,
+                HealthConnectRecordType.SLEEP
+            ),
+            contextMappings.map { it.recordType }.toSet()
+        )
+        assertTrue(contextMappings.all { it.metricMappings.isEmpty() })
+        assertTrue(contextMappings.all { it.rules.isNotEmpty() })
+        assertTrue(module.program.integrations.backgroundReadEnabled)
+        assertTrue(module.program.integrations.hardwareSensors.isNotEmpty())
+    }
+
+    @Test
+    fun glucoseWheelInputDeclaresDecimalStepAndUnitModesOnInputBlock() {
+        val block = module.ui.recordBlocks.first { it.configId == "glucose" }
+        val modes = block.inputConfig.unitModes
+
+        assertEquals(0.1, block.inputConfig.step, 0.0)
+        assertEquals(1, block.inputConfig.decimalPlaces)
+        assertEquals(listOf("mmol_l", "mg_dl"), modes.map { it.id })
+        assertEquals("mmol/L", modes[0].unit)
+        assertEquals("mg/dL", modes[1].unit)
+        assertEquals(1.0 / 18.0182, modes[1].toCanonicalFactor, 0.000001)
+        assertEquals(0.1, modes[0].step ?: 0.0, 0.0)
+        assertEquals(1, modes[0].decimalPlaces)
+        assertEquals(1.0, modes[1].step ?: 0.0, 0.0)
+        assertEquals(0, modes[1].decimalPlaces)
+    }
+
+    @Test
+    fun activeUnitFormatterConvertsDisplayValuesWithoutChangingCanonicalStorage() {
+        val preferences = mapOf("glucose" to "mg_dl", "weight" to "lb")
+        val glucose = module.program.metricComponents.first { it.id == "glucose" }
+        val weight = module.program.metricComponents.first { it.id == "weight" }
+
+        val glucoseDisplay = MetricUnitFormatter.displayValue(glucose, 4.7, module.program, module.ui, preferences)
+        val weightDisplay = MetricUnitFormatter.displayValue(weight, 80.0, module.program, module.ui, preferences)
+        val canonicalGlucose = MetricUnitFormatter.fromDisplay("glucose", 130.8, module.program, module.ui, preferences)
+
+        assertEquals("mg/dL", glucoseDisplay.unit)
+        assertEquals("85", glucoseDisplay.valueText)
+        assertEquals("lb", weightDisplay.unit)
+        assertEquals("176", weightDisplay.valueText)
+        assertEquals(7.259, canonicalGlucose, 0.001)
+    }
+
+    @Test
+    fun analyticsUnitFormatterAppliesActiveUnitPreferencesToPromptMetrics() {
+        val records = (1..5).map { index ->
+            UserRecord(
+                id = "unit-$index",
+                programId = module.program.programId,
+                timestamp = Instant.parse("2026-06-2${index}T08:00:00Z"),
+                measurements = listOf(Measurement("glucose", 4.7, "mmol/L"), Measurement("weight", 80.0, "kg"))
+            )
+        }
+        val analytics = AnalyticsEngine().calculate(records, module.analytics)
+        val displayAnalytics = AnalyticsUnitFormatter.apply(
+            analytics = analytics,
+            program = module.program,
+            ui = module.ui,
+            unitPreferences = mapOf("glucose" to "mg_dl", "weight" to "lb")
+        )
+
+        val glucose = displayAnalytics.dashboardMetrics.first { it.id == "dashboard_avg_glucose" }
+        val weight = displayAnalytics.dashboardMetrics.first { it.id == "dashboard_avg_weight" }
+
+        assertEquals("85", glucose.value)
+        assertEquals("mg/dL", glucose.unit)
+        assertEquals("176", weight.value)
+        assertEquals("lb", weight.unit)
+    }
+
+    @Test
+    fun weightWheelInputUsesSharedHorizontalWheelConfig() {
+        val block = module.ui.recordBlocks.first { it.configId == "weight" }
+        val metric = module.program.metricComponents.first { it.id == "weight" }
+        val modes = block.inputConfig.unitModes
+
+        assertEquals(1.0, block.inputConfig.step, 0.0)
+        assertEquals(0, block.inputConfig.decimalPlaces)
+        assertEquals(listOf("kg", "lb", "st"), modes.map { it.id })
+        assertEquals("kg", metric.unit)
+        assertEquals("metric_weight", metric.labelKey)
+    }
+
+    @Test
+    fun heightIsStableProfileInputForBmiAndNotARecordWheel() {
+        val height = module.program.metricComponents.first { it.id == "height" }
+        val bmi = module.program.metricComponents.first { it.id == "bmi" }
+        val heightConfig = bmi.computedFrom?.sourceInputConfigs?.get("height")
+
+        assertFalse(module.ui.recordBlocks.any { it.configId == "height" })
+        assertEquals(1.0, heightConfig?.step ?: 0.0, 0.0)
+        assertEquals(listOf("cm", "in"), heightConfig?.unitModes?.map { it.id })
+        assertEquals("cm", height.unit)
+        assertEquals("metric_height", height.labelKey)
+        assertFalse(bmi.isRequired)
+        assertEquals(ComputedMetricFormula.BMI, bmi.computedFrom?.formula)
+        assertEquals(listOf("weight", "height"), bmi.computedFrom?.sourceMetricIds)
+    }
+
+    @Test
+    fun glucoseGraphDoesNotMixWeightScaleIntoPrimaryChart() {
+        assertEquals(listOf("glucose"), module.program.graphDefinition.metrics)
+        assertFalse(module.program.graphDefinition.series.any { it.metricId == "weight" })
     }
 
     @Test
@@ -39,16 +156,21 @@ class DiabetesProgramFixtureTest {
         val records = (1..5).map { index ->
             UserRecord(
                 id = "glucose-$index",
-                programId = DiabetesProgramFixture.program.programId,
+                programId = module.program.programId,
                 timestamp = Instant.parse("2026-06-2${index}T08:00:00Z"),
-                measurements = listOf(Measurement("glucose", 5.5 + index, "mmol/L")),
+                measurements = listOf(
+                    Measurement("glucose", 5.5 + index, "mmol/L"),
+                    Measurement("weight", 82.0 + index, "kg"),
+                    Measurement("height", 187.0, "cm"),
+                    Measurement("bmi", (82.0 + index) / (1.87 * 1.87), "kg/m2")
+                ),
                 dimensions = listOf(RecordDimension("meal_context", "fasting", "Fasting"))
             )
         }
-        val mapped = GenericProgramRecordMapper(DiabetesProgramFixture.program).mapAll(records)
-        val analytics = AnalyticsEngine().calculate(mapped, DiabetesProgramFixture.analytics)
+        val mapped = GenericProgramRecordMapper(module.program).mapAll(records)
+        val analytics = AnalyticsEngine().calculate(mapped, module.analytics)
         val request = AiPromptBuilder().buildDailyRequest(
-            program = DiabetesProgramFixture.program,
+            program = module.program,
             records = mapped,
             analytics = analytics,
             anamnesis = "Type 2 diabetes self-monitoring.",
@@ -56,126 +178,81 @@ class DiabetesProgramFixtureTest {
         )
 
         assertEquals(5, analytics.dataSummary.recordCount)
+        assertTrue(analytics.allFindings.any { it.dimensionKey == "meal_context" })
         assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_avg_glucose" })
+        assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_avg_weight" })
+        assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_avg_bmi" })
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_missed_medication" })
         assertTrue(request.prompt.contains("\"recordCount\":5"))
         assertTrue(request.prompt.contains("glucose", ignoreCase = true))
+        assertTrue(request.prompt.contains("weight", ignoreCase = true))
+        assertTrue(request.prompt.contains("bmi", ignoreCase = true))
         assertFalse(request.prompt.contains("blood-pressure-monitor"))
         assertFalse(request.prompt.contains("systolic", ignoreCase = true))
         assertFalse(request.prompt.contains("diastolic", ignoreCase = true))
     }
-}
 
-private object DiabetesProgramFixture : ProgramModuleDefinition {
-    private val palette = MetricZonePalette(
-        normalAccentHex = "#15803D",
-        normalSurfaceHex = "#F0FDF4",
-        cautionAccentHex = "#D97706",
-        cautionSurfaceHex = "#FFFBEB",
-        dangerAccentHex = "#DC2626",
-        dangerSurfaceHex = "#FEF2F2"
-    )
+    @Test
+    fun diabetesTagsUseSharedProgramGroupsWithMealContextExtension() {
+        assertEquals(
+            listOf("healthy", "unhealthy", "meal_context", "symptoms", "other_medications", "custom"),
+            module.program.tagGroups.map { it.id }
+        )
+        assertEquals(
+            listOf("healthy", "unhealthy", "meal_context", "symptoms", "other_medications", "custom", "time_of_day"),
+            module.analytics.tagGroups.map { it.key }
+        )
+    }
 
-    private val visuals = ProgramVisualConfig(
-        theme = ThemeConfig(
-            seedColorHex = "#0F766E",
-            lightColors = StaticColorSchemeConfig(
-                primary = "#0F766E",
-                onPrimary = "#FFFFFF",
-                primaryContainer = "#CCFBF1",
-                secondary = "#2563EB",
-                onSecondary = "#FFFFFF",
-                surface = "#FFFFFF",
-                surfaceVariant = "#F8FAFC",
-                onSurface = "#111827",
-                onSurfaceVariant = "#64748B",
-                outline = "#CBD5E1",
-                outlineVariant = "#E2E8F0",
-                error = "#DC2626",
-                onError = "#FFFFFF"
+    @Test
+    fun sixDiabetesRecordsProduceEarlyContextFindingsWithoutMedicationAdherence() {
+        val records = (1..6).map { index ->
+            UserRecord(
+                id = "six-$index",
+                programId = module.program.programId,
+                timestamp = Instant.parse("2026-06-${10 + index}T20:00:00Z"),
+                measurements = listOf(Measurement("glucose", if (index <= 5) 8.0 else 6.0, "mmol/L")),
+                events = listOf(RecordEvent("medication", "Insulin", if (index <= 5) "taken" else "missed", null, "units")),
+                dimensions = if (index <= 3) listOf(RecordDimension("unhealthy", "Alcohol", "Alcohol")) else emptyList()
             )
-        ),
-        severityPalette = SeverityLevel.entries.associateWith {
-            when (it) {
-                SeverityLevel.Normal -> SemanticColorConfig("#15803D", "#F0FDF4", "#BBF7D0")
-                SeverityLevel.Elevated -> SemanticColorConfig("#D97706", "#FFFBEB", "#FDE68A")
-                SeverityLevel.High -> SemanticColorConfig("#EA580C", "#FFF7ED", "#FED7AA")
-                SeverityLevel.Critical -> SemanticColorConfig("#DC2626", "#FEF2F2", "#FECACA")
-                SeverityLevel.Neutral -> SemanticColorConfig("#64748B", "#F8FAFC", "#CBD5E1")
-            }
-        },
-        tagPalettes = TagColorRole.entries.associateWith {
-            when (it) {
-                TagColorRole.Healthy -> SemanticColorConfig("#15803D", "#F0FDF4", "#BBF7D0")
-                TagColorRole.Unhealthy -> SemanticColorConfig("#DC2626", "#FEF2F2", "#FECACA")
-                TagColorRole.Symptom -> SemanticColorConfig("#7C3AED", "#F5F3FF", "#DDD6FE")
-                TagColorRole.Medication -> SemanticColorConfig("#2563EB", "#EFF6FF", "#BFDBFE")
-                TagColorRole.Neutral -> SemanticColorConfig("#64748B", "#F8FAFC", "#CBD5E1")
-            }
         }
-    )
 
-    override val program = UniversalProgramDefinition(
-        programId = "diabetes-glucose-monitor",
-        displayName = "Glucose Monitoring",
-        displayNameKey = "program_glucose_name",
-        medicationName = "Insulin",
-        defaultDose = 0.0,
-        metrics = emptyList(),
-        metricComponents = listOf(
-            MetricComponent("glucose", "Glucose", "mmol/L", 2..25, 4..7, 8..13, MetricInputStyle.NumericField, palette, AggregationStrategy.Average, defaultValue = 6, labelKey = "metric_glucose"),
-            MetricComponent("carbs", "Carbs", "g", 0..300, inputStyle = MetricInputStyle.NumericField, palette = palette, defaultValue = null, isRequired = false, labelKey = "metric_carbs")
-        ),
-        recordSchema = RecordField.entries,
-        tagGroups = listOf(
-            TagGroupDefinition("meal_context", "Meal context", "nutrition", TagColorRole.Healthy, "#15803D", listOf("Fasting", "Before meal", "After meal"), otherEnabled = true, titleKey = "group_meal_context", tagKeys = mapOf("Fasting" to "tag_fasting", "Before meal" to "tag_before_meal", "After meal" to "tag_after_meal")),
-            TagGroupDefinition("symptoms", "Symptoms", "symptoms", TagColorRole.Symptom, "#7C3AED", listOf("Thirst", "Shaking", "Fatigue"), otherEnabled = true, titleKey = "group_symptoms", tagKeys = mapOf("Thirst" to "tag_thirst", "Shaking" to "tag_shaking", "Fatigue" to "tag_fatigue")),
-            TagGroupDefinition("custom", "Custom", "custom", TagColorRole.Neutral, "#64748B", emptyList(), otherEnabled = true, titleKey = "group_custom")
-        ),
-        eventInputs = listOf(
-            EventInputDefinition("medication", "Medication", "medication", defaultName = "Insulin", defaultUnit = "units", statuses = listOf(EventStatusDefinition("TAKEN", "Taken", "taken", positive = true), EventStatusDefinition("MISSED", "Missed", "missed")))
-        ),
-        recordScreenBlocks = listOf(WidgetType.GraphWidget, WidgetType.DateTimeWidget, WidgetType.EventStatusWidget, WidgetType.EventAmountWidget, WidgetType.SingleHorizontalWheelInputWidget, WidgetType.TagGroupsWidget, WidgetType.NoteWidget, WidgetType.SaveButtonWidget),
-        statisticsScreenBlocks = listOf(WidgetType.AnalyticsSummaryWidget, WidgetType.AnalyticsDetailsWidget, WidgetType.HistoryWidget),
-        settingsSections = listOf(SettingsSectionType.UnitsSection, SettingsSectionType.RemindersSection, SettingsSectionType.DataExportImportSection, SettingsSectionType.HealthConnectSection, SettingsSectionType.AboutSection),
-        analyticsRules = listOf(AnalyticsRuleDefinition("averages", "Average glucose"), AnalyticsRuleDefinition("frequencies", "Frequent contexts")),
-        reminderTypes = listOf(ReminderTypeDefinition("measurement", "Measurement", "measurement"), ReminderTypeDefinition("medication", "Medication", "medication")),
-        dataActions = listOf(DataActionDefinition(DataActionType.ExportCsv, "Export CSV", "export_csv"), DataActionDefinition(DataActionType.ImportCsv, "Import CSV", "import_csv")),
-        graphDefinition = GraphDefinition(
-            metrics = listOf("glucose"),
-            series = listOf(GraphSeriesDefinition("glucose", "Glucose", GraphSeriesType.Line, "#0F766E", "metric_glucose"), GraphSeriesDefinition("medicationStatus", "Medication", GraphSeriesType.EventMarker, "#2563EB", "medication")),
-            horizontalPastScroll = true,
-            showGrid = true,
-            showAxisLabels = true,
-            showLegend = true,
-            showTapMarker = true,
-            safeZones = listOf(GraphSafeZoneDefinition("glucose", 4..7, "#15803D", 0.12f)),
-            pointOverlay = GraphPointOverlayDefinition("glucose", "●", 4..7, "#15803D", "#DC2626"),
-            eventMarkers = listOf(GraphEventMarkerDefinition("medicationStatus", "medication", setOf("TAKEN"), "💉")),
-            emptyState = EmptyStateDefinition("No glucose data", "Add glucose readings to see trends.", "Add reading", "app_mark", "Glucose monitoring", listOf("Record glucose", "Add meal context"), "ai_no_data_title", "ai_no_data_body", "save_record", "program_glucose_name", listOf("metric_glucose"))
-        ),
-        saveActionDefinition = SaveActionDefinition("{glucose} mmol/L", "Save glucose reading"),
-        editAffordance = EditAffordanceDefinition(EditAffordanceIcon.MaterialEdit, "#64748B", 16),
-        visualConfig = visuals,
-        integrations = PlatformIntegrationConfig(
-            healthConnectMappings = listOf(
-                HealthConnectMapping(HealthConnectRecordType.BLOOD_GLUCOSE, mapOf("level" to "glucose"), HealthConnectMappingRole.PRIMARY_METRIC)
+        val analytics = AnalyticsEngine().calculate(records, module.analytics)
+
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_missed_medication" })
+        assertTrue(analytics.allFindings.any { it.dimensionKey == "unhealthy" })
+        assertTrue(analytics.allFindings.none { it.type == "adherence" })
+    }
+
+    @Test
+    fun glucosePatternRequiresConcreteTagCombinationAndComparisonGroup() {
+        val records = (1..12).map { index ->
+            val alcoholEvening = index <= 4
+            UserRecord(
+                id = "pattern-$index",
+                programId = module.program.programId,
+                timestamp = Instant.parse("2026-06-${10 + index}T20:00:00Z"),
+                measurements = listOf(Measurement("glucose", if (alcoholEvening) 10.5 else 6.0, "mmol/L")),
+                dimensions = buildList {
+                    if (alcoholEvening) add(RecordDimension("unhealthy", "Alcohol", "Alcohol"))
+                    add(RecordDimension("time_of_day", if (alcoholEvening) "Evening" else "Morning", if (alcoholEvening) "Evening" else "Morning"))
+                }
             )
-        ),
-        localization = ProgramLocalizationConfig(
-            appNameStringKey = "app_name",
-            programNameStringKey = "program_glucose_name",
-            translatableStringKeys = setOf("app_name", "program_glucose_name", "metric_glucose", "metric_carbs", "group_meal_context", "tag_fasting", "tag_before_meal", "tag_after_meal", "group_symptoms", "tag_thirst", "tag_shaking", "tag_fatigue", "group_custom", "medication", "taken", "missed", "measurement", "export_csv", "import_csv", "ai_no_data_title", "ai_no_data_body", "save_record")
-        ),
-        premiumConfig = PremiumConfig("glucose_monthly", "glucose_yearly")
-    )
+        }
 
-    override val ui = ProgramUiDefinition(program.recordScreenBlocks, program.statisticsScreenBlocks, program.settingsSections)
-    override val analytics = AnalyticsConfig(
-        metrics = listOf(MetricConfig("glucose", "Glucose", "mmol/L", StatisticRole.Primary, dangerousHigh = 13.0, dangerousLow = 3.5, labelKey = "metric_glucose")),
-        actions = listOf(ActionConfig("medication", listOf("TAKEN", "MISSED"))),
-        tagGroups = listOf(TagGroupConfig("meal_context", "Meal context", "group_meal_context"), TagGroupConfig("symptoms", "Symptoms", "group_symptoms")),
-        rules = listOf(AverageMetricRule("glucose"), ExtremeValueRule("glucose", "highest")),
-        dashboardMetricOrder = listOf("dashboard_avg_glucose", "dashboard_records")
-    )
-    override val recordMapper = GenericProgramRecordMapper(program)
+        val analytics = AnalyticsEngine().calculate(records, module.analytics)
+
+        assertTrue(analytics.allFindings.any {
+            it.sourceRuleId.startsWith("glucose_by_unhealthy_time_of_day_combination") &&
+                it.leftGroupLabel == "Alcohol + Evening" &&
+                it.leftGroupSize == 4 &&
+                it.rightGroupSize == 8
+        })
+        assertTrue(analytics.allFindings.any {
+            it.sourceRuleId == "glucose_by_unhealthy_alcohol" &&
+                it.leftGroupLabel == "Alcohol"
+        })
+    }
 }

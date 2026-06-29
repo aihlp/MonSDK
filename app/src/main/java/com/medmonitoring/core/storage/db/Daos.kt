@@ -96,11 +96,11 @@ interface LastInputDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(input: LastInputEntity)
 
-    @Query("SELECT * FROM last_input WHERE id = 'singleton'")
-    suspend fun getLastInput(): LastInputEntity?
+    @Query("SELECT * FROM last_input WHERE id = :programId")
+    suspend fun getLastInput(programId: String): LastInputEntity?
 
-    @Query("SELECT * FROM last_input WHERE id = 'singleton'")
-    fun observeLastInput(): Flow<LastInputEntity?>
+    @Query("SELECT * FROM last_input WHERE id = :programId")
+    fun observeLastInput(programId: String): Flow<LastInputEntity?>
 }
 
 @Dao

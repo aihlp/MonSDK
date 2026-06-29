@@ -3,34 +3,38 @@ package com.medmonitoring.core.ai
 object AiResponseGrammar {
     val schemaDescription: String = """
         {
-          "summary": "insufficient_data|stable|elevated|improving",
-          "findingIndex": 0-6,
-          "recommendation": "one grounded recommendation sentence",
+          "reasoning": "short evidence chain based only on provided data",
+          "summary": "brief progress summary",
+          "analysis": "correlation/risk analysis",
+          "recommendations": [{"title":"...","action":"...","rationale":"..."}],
           "checklist": ["one short goal title"],
+          "confidence": "high|medium|low",
           "alert": boolean
         }
     """.trimIndent()
 
     val gbnf: String = build(allowInsufficientData = true)
 
+    @Suppress("UNUSED_PARAMETER")
     fun build(allowInsufficientData: Boolean): String {
-        val summaryRule = if (allowInsufficientData) {
-            "\"\\\"insufficient_data\\\"\" | \"\\\"elevated\\\"\" | \"\\\"stable\\\"\" | \"\\\"improving\\\"\""
-        } else {
-            "\"\\\"elevated\\\"\" | \"\\\"stable\\\"\" | \"\\\"improving\\\"\""
-        }
         return """
-        root ::= ws "{" ws summary-field ws "," ws finding-field ws "," ws recommendation-field ws "," ws checklist-field ws "," ws alert-field ws "}" ws
+        root ::= ws "{" ws reasoning-field ws "," ws summary-field ws "," ws analysis-field ws "," ws recommendations-field ws "," ws checklist-field ws "," ws confidence-field ws "," ws alert-field ws "}" ws
+        reasoning-field ::= "\"reasoning\"" ws ":" ws string
         summary-field ::= "\"summary\"" ws ":" ws summary
-        finding-field ::= "\"findingIndex\"" ws ":" ws finding-index
-        recommendation-field ::= "\"recommendation\"" ws ":" ws recommendation
+        analysis-field ::= "\"analysis\"" ws ":" ws string
+        recommendations-field ::= "\"recommendations\"" ws ":" ws recommendations
         checklist-field ::= "\"checklist\"" ws ":" ws checklist
+        confidence-field ::= "\"confidence\"" ws ":" ws confidence
         alert-field ::= "\"alert\"" ws ":" ws boolean
-        summary ::= $summaryRule
-        finding-index ::= "0" | "1" | "2" | "3" | "4" | "5" | "6"
-        recommendation ::= string
+        summary ::= string
+        recommendations ::= "[" ws recommendation-object (ws "," ws recommendation-object)? (ws "," ws recommendation-object)? ws "]"
+        recommendation-object ::= "{" ws title-field ws "," ws action-field ws "," ws rationale-field ws "}"
+        title-field ::= "\"title\"" ws ":" ws string
+        action-field ::= "\"action\"" ws ":" ws string
+        rationale-field ::= "\"rationale\"" ws ":" ws string
         checklist ::= "[" ws checklist-item ws "]"
         checklist-item ::= string
+        confidence ::= "\"high\"" | "\"medium\"" | "\"low\""
         string ::= "\"" chars "\""
         chars ::= ([^"\\] | escape)*
         escape ::= "\\" (["\\/bfnrt] | "u" hex hex hex hex)

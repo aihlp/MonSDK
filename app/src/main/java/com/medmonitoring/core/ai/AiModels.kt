@@ -122,11 +122,19 @@ data class AiResponseJson(
 )
 
 data class AiDailyDecision(
+    val reasoning: String,
     val summary: String,
-    val findingIndex: Int,
-    val recommendation: String,
+    val analysis: String,
+    val recommendations: List<AiDailyRecommendation>,
     val checklist: List<String>,
+    val confidence: String,
     val alert: Boolean
+)
+
+data class AiDailyRecommendation(
+    val title: String,
+    val action: String,
+    val rationale: String
 )
 
 data class AiReportPayload(
@@ -222,13 +230,23 @@ object AiJsonCodec {
     fun parseDailyDecision(output: String): AiDailyDecision? {
         return runCatching {
             val root = json.parseToJsonElement(extractJsonObject(output)).jsonObject
+            val recommendations = root["recommendations"]?.jsonArray?.mapNotNull { item ->
+                val obj = item.jsonObject
+                AiDailyRecommendation(
+                    title = obj["title"]?.jsonPrimitive?.content?.trim().orEmpty(),
+                    action = obj["action"]?.jsonPrimitive?.content?.trim().orEmpty(),
+                    rationale = obj["rationale"]?.jsonPrimitive?.content?.trim().orEmpty()
+                ).takeIf { it.title.isNotBlank() || it.action.isNotBlank() || it.rationale.isNotBlank() }
+            }.orEmpty()
             AiDailyDecision(
+                reasoning = root["reasoning"]?.jsonPrimitive?.content?.trim().orEmpty(),
                 summary = root["summary"]?.jsonPrimitive?.content?.trim().orEmpty(),
-                findingIndex = root["findingIndex"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
-                recommendation = root["recommendation"]?.jsonPrimitive?.content?.trim().orEmpty(),
+                analysis = root["analysis"]?.jsonPrimitive?.content?.trim().orEmpty(),
+                recommendations = recommendations,
                 checklist = root["checklist"]?.jsonArray?.map { it.jsonPrimitive.content.trim() }.orEmpty(),
+                confidence = root["confidence"]?.jsonPrimitive?.content?.trim().orEmpty(),
                 alert = root["alert"]?.jsonPrimitive?.content == "true"
-            ).takeIf { it.summary.isNotBlank() && it.recommendation.isNotBlank() }
+            ).takeIf { it.summary.isNotBlank() && it.recommendations.isNotEmpty() }
         }.getOrNull()
     }
 
