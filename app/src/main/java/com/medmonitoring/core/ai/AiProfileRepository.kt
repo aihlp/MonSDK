@@ -125,7 +125,7 @@ class AiProfileRepository @Inject constructor(
     suspend fun ensureModelRegistrySeeded() = withContext(Dispatchers.IO) {
         val now = Instant.now().toEpochMilli()
         val existing = db.aiModelDao().getModels().associateBy { it.id }
-        val modelsDir = context.getExternalFilesDir("ai_models") ?: File(context.filesDir, "ai_models")
+        val modelsDir = sharedAiModelsDir(context)
         val store = AiModelFileStore(modelsDir)
         AiModelRegistry.recommendedModels.forEach { spec ->
             val current = existing[spec.id]
@@ -151,7 +151,7 @@ class AiProfileRepository @Inject constructor(
     suspend fun downloadModel(id: String, onProgress: suspend (downloaded: Long, total: Long) -> Unit = { _, _ -> }): Result<File> = withContext(Dispatchers.IO) {
         val spec = AiModelRegistry.specFor(id)
             ?: return@withContext Result.failure(IllegalArgumentException("Unknown AI model: $id"))
-        val modelsDir = context.getExternalFilesDir("ai_models") ?: File(context.filesDir, "ai_models")
+        val modelsDir = sharedAiModelsDir(context)
         val store = AiModelFileStore(modelsDir)
         when (val state = store.prepare(spec)) {
             is AiModelFileState.Ready -> {
@@ -217,4 +217,14 @@ class AiProfileRepository @Inject constructor(
             db.aiModelDao().updateStatus(id, AiModelStatus.ERROR.name, null, Instant.now().toEpochMilli())
         }
     }
+
+private fun sharedAiModelsDir(context: android.content.Context): File {
+    return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+               android.os.Environment.isExternalStorageManager()) {
+        File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "FlycodeAIModels")
+    } else {
+        context.getExternalFilesDir("ai_models") ?: File(context.filesDir, "ai_models")
+    }
+}
+
 }

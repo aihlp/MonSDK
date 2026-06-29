@@ -387,38 +387,36 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                 null
             }
             val axisDimLine = rememberLineComponent(fill = fill(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(264.dp)
-            ) {
-                CartesianChartHost(
-                    chart = rememberCartesianChart(
-                        rememberLineCartesianLayer(
-                            lineProvider = lineProvider,
-                            pointSpacing = definition.recordSlotWidthDp.dp,
-                            rangeProvider = rangeProvider
-                        ),
-                        startAxis = if (definition.showAxisLabels) {
-                            VerticalAxis.rememberStart(guideline = axisGuideline, line = axisDimLine)
-                        } else null,
-                        bottomAxis = if (definition.showAxisLabels) {
-                            HorizontalAxis.rememberBottom(
-                                label = axisLabel,
-                                guideline = axisGuideline,
-                                line = axisDimLine,
-                                valueFormatter = xFormatter,
-                                itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true) }
-                            )
-                        } else null,
-                        marker = tapMarker,
-                        decorations = safeZoneDecorations,
+            CartesianChartHost(
+                // Pass height directly so it arrives as the incoming minHeight constraint before
+                // Vico's internal heightIn(max = Defaults.CHART_HEIGHT.dp = 200dp) is applied.
+                // With minH=264 incoming, Vico's heightIn coerces its max up to 264dp.
+                modifier = Modifier.fillMaxWidth().height(264.dp),
+                chart = rememberCartesianChart(
+                    rememberLineCartesianLayer(
+                        lineProvider = lineProvider,
+                        pointSpacing = definition.recordSlotWidthDp.dp,
+                        rangeProvider = rangeProvider
                     ),
-                    modelProducer = modelProducer,
-                    scrollState = chartScrollState,
-                    zoomState = chartZoomState
-                )
-            }
+                    startAxis = if (definition.showAxisLabels) {
+                        VerticalAxis.rememberStart(guideline = axisGuideline, line = axisDimLine, label = axisLabel)
+                    } else null,
+                    bottomAxis = if (definition.showAxisLabels) {
+                        HorizontalAxis.rememberBottom(
+                            label = axisLabel,
+                            guideline = axisGuideline,
+                            line = axisDimLine,
+                            valueFormatter = xFormatter,
+                            itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true) }
+                        )
+                    } else null,
+                    marker = tapMarker,
+                    decorations = safeZoneDecorations,
+                ),
+                modelProducer = modelProducer,
+                scrollState = chartScrollState,
+                zoomState = chartZoomState
+            )
         }
     }
 }

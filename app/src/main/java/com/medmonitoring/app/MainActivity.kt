@@ -433,31 +433,39 @@ internal fun ProgramRecordForm(
                     EventStatusBlock(program.eventInputs.forBlock(block), state, onEventStatusChange, onEventTextChange)
                 }
                 WidgetType.EventAmountWidget -> Unit
-                WidgetType.PairedVerticalWheelInputWidget -> PairedVerticalWheelInputBlock(
-                    state,
-                    program.metricComponents.forBlock(block),
-                    onMetricChange,
-                    UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
-                )
-                WidgetType.SingleHorizontalWheelInputWidget -> SingleHorizontalWheelInputBlock(
-                    state,
-                    program.metricComponents.forBlock(block),
-                    onMetricChange,
-                    UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
-                )
-                WidgetType.ScaleSliderInputWidget -> ScaleSliderInputBlock(
-                    state,
-                    program.metricComponents.forBlock(block),
-                    onMetricChange,
-                    UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
-                )
-                WidgetType.ComputedMetricInputWidget -> ComputedMetricInputBlock(
-                    state,
-                    program.metricComponents,
-                    block.configId,
-                    onMetricChange,
-                    UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
-                )
+                WidgetType.PairedVerticalWheelInputWidget -> PaddedRecordBlock {
+                    PairedVerticalWheelInputBlock(
+                        state,
+                        program.metricComponents.forBlock(block),
+                        onMetricChange,
+                        UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
+                    )
+                }
+                WidgetType.SingleHorizontalWheelInputWidget -> PaddedRecordBlock {
+                    SingleHorizontalWheelInputBlock(
+                        state,
+                        program.metricComponents.forBlock(block),
+                        onMetricChange,
+                        UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
+                    )
+                }
+                WidgetType.ScaleSliderInputWidget -> PaddedRecordBlock {
+                    ScaleSliderInputBlock(
+                        state,
+                        program.metricComponents.forBlock(block),
+                        onMetricChange,
+                        UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
+                    )
+                }
+                WidgetType.ComputedMetricInputWidget -> PaddedRecordBlock {
+                    ComputedMetricInputBlock(
+                        state,
+                        program.metricComponents,
+                        block.configId,
+                        onMetricChange,
+                        UnitContext(program, uiDefinition, unitPreferences, onSelectUnit)
+                    )
+                }
                 WidgetType.TagGroupsWidget -> PaddedRecordBlock {
                     TagGroupsBlock(program.tagGroups, selectedTags, otherInputs, customTags, onToggleTag, onSetOtherInput, onConfirmOtherTag)
                 }

@@ -33,7 +33,7 @@ class LlamaCppAiEngine @Inject constructor(
         }
         val spec = request.model
         try {
-            val modelsDir = context.getExternalFilesDir("ai_models") ?: File(context.filesDir, "ai_models")
+            val modelsDir = sharedAiModelsDir(context)
             val modelFile = File(modelsDir, spec.filename)
             require(modelFile.exists()) { "GGUF file is missing: ${modelFile.absolutePath}" }
             Log.i(
@@ -71,6 +71,16 @@ private object AiLocalGenerationGate {
         if (mutex.isLocked) {
             mutex.unlock()
         }
+    }
+}
+
+
+private fun sharedAiModelsDir(context: android.content.Context): java.io.File {
+    return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+               android.os.Environment.isExternalStorageManager()) {
+        java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "FlycodeAIModels")
+    } else {
+        context.getExternalFilesDir("ai_models") ?: java.io.File(context.filesDir, "ai_models")
     }
 }
 
