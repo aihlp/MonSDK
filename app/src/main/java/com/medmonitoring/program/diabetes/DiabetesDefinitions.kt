@@ -341,7 +341,7 @@ object DiabetesDefinitions {
                 title = "No glucose data",
                 message = "Add glucose readings with meal context to see trends.",
                 actionLabel = "Add reading",
-                imageResourceName = "app_mark",
+                imageResourceName = "onboarding_blood_pressure",
                 imageContentDescription = "Glucose monitoring",
                 instructions = listOf("Record glucose.", "Add meal or measurement context."),
                 titleKey = "ai_no_data_title",

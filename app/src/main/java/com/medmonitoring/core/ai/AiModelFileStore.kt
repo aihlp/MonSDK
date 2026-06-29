@@ -14,19 +14,27 @@ class AiModelFileStore(
         modelsDir.mkdirs()
         val target = targetFor(spec)
         val temp = tempFor(spec)
-        return if (target.isVerified(spec)) {
-            if (temp.exists()) temp.delete()
-            AiModelFileState.Ready(target)
-        } else {
-            if (target.exists()) target.delete()
-            if (temp.isVerified(spec)) {
-                check(temp.renameTo(target)) { "Cannot recover completed model download" }
+        return when {
+            target.exists() && target.length() == spec.expectedBytes -> {
+                // Size match — SHA-256 was verified at download time via commit(); skip on hot path.
+                if (temp.exists()) temp.delete()
                 AiModelFileState.Ready(target)
-            } else {
-                // A full-size invalid part file cannot be resumed: a Range request would
-                // return 416 and leave the model permanently un-installable.
-                if (temp.exists() && temp.length() >= spec.expectedBytes) temp.delete()
-                AiModelFileState.NeedsDownload(target, temp)
+            }
+            target.isVerified(spec) -> {
+                if (temp.exists()) temp.delete()
+                AiModelFileState.Ready(target)
+            }
+            else -> {
+                if (target.exists()) target.delete()
+                if (temp.isVerified(spec)) {
+                    check(temp.renameTo(target)) { "Cannot recover completed model download" }
+                    AiModelFileState.Ready(target)
+                } else {
+                    // A full-size invalid part file cannot be resumed: a Range request would
+                    // return 416 and leave the model permanently un-installable.
+                    if (temp.exists() && temp.length() >= spec.expectedBytes) temp.delete()
+                    AiModelFileState.NeedsDownload(target, temp)
+                }
             }
         }
     }

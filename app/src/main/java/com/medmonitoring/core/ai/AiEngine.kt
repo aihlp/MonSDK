@@ -33,7 +33,8 @@ class LlamaCppAiEngine @Inject constructor(
         }
         val spec = request.model
         try {
-            val modelFile = File(context.filesDir, "ai_models/${spec.filename}")
+            val modelsDir = context.getExternalFilesDir("ai_models") ?: File(context.filesDir, "ai_models")
+            val modelFile = File(modelsDir, spec.filename)
             require(modelFile.exists()) { "GGUF file is missing: ${modelFile.absolutePath}" }
             Log.i(
                 "AiRuntime",

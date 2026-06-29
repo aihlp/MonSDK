@@ -251,32 +251,26 @@ fun AiInsightsScreen(viewModel: MedViewModel) {
             Surface(color = panelColor) {
                 Column {
                     GoalPanelHeader(
-                        expanded = goalPanelExpanded,
+                        expanded = goalPanelExpanded && visibleGoals.isNotEmpty(),
                         achieved = achievedToday,
                         total = activeGoals.size,
                         recommendations = recommendationCount,
-                        onToggle = { viewModel.setGoalPanelExpanded(!goalPanelExpanded) }
+                        onToggle = { if (visibleGoals.isNotEmpty()) viewModel.setGoalPanelExpanded(!goalPanelExpanded) }
                     )
-                    if (goalPanelExpanded) {
+                    if (goalPanelExpanded && visibleGoals.isNotEmpty()) {
                         LazyRow(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (visibleGoals.isNotEmpty()) {
-                                items(visibleGoals) { goal ->
-                                    GoalManagementCard(
-                                        goal = goal,
-                                        modifier = Modifier.width(320.dp),
-                                        onToggle = viewModel::onChecklistItemToggle,
-                                        onDelete = viewModel::deleteAiGoal,
-                                        onAccept = viewModel::acceptGoal,
-                                        onReject = viewModel::rejectGoal
-                                    )
-                                }
-                            } else {
-                                items(slider) { slide ->
-                                    StateSlide(slide)
-                                }
+                            items(visibleGoals) { goal ->
+                                GoalManagementCard(
+                                    goal = goal,
+                                    modifier = Modifier.width(320.dp),
+                                    onToggle = viewModel::onChecklistItemToggle,
+                                    onDelete = viewModel::deleteAiGoal,
+                                    onAccept = viewModel::acceptGoal,
+                                    onReject = viewModel::rejectGoal
+                                )
                             }
                         }
                     }

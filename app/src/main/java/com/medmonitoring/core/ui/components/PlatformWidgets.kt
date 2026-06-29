@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -159,7 +160,7 @@ private fun GraphWidgetContent(
     Box(
         modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 220.dp),
+            .defaultMinSize(minHeight = 264.dp),
         contentAlignment = Alignment.Center
     ) {
         Crossfade(
@@ -259,9 +260,9 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                 ) {
                     definition.series.forEach { series ->
                         when (series.type) {
-                            GraphSeriesType.Line -> ChartLegendItem(series.localizedLabel(), seriesColors.getValue(series.metricId), LegendShape.Line)
+                            GraphSeriesType.Line -> ChartLegendItem(series.localizedLabel(), seriesColors.getValue(series.metricId), LegendShape.Line, definition.lineThicknessDp)
                             GraphSeriesType.Bar -> ChartLegendItem(series.localizedLabel(), seriesColors.getValue(series.metricId), LegendShape.Bar)
-                            GraphSeriesType.PointOrLine -> ChartLegendItem(series.localizedLabel(), seriesColors.getValue(series.metricId), LegendShape.Dot)
+                            GraphSeriesType.PointOrLine -> ChartLegendItem(series.localizedLabel(), seriesColors.getValue(series.metricId), LegendShape.Line, definition.lineThicknessDp)
                             GraphSeriesType.EventMarker -> {
                                 val marker = definition.eventMarker(series.metricId)
                                 ChartEventLegendItem(
@@ -320,7 +321,7 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                 series.metricId to rememberValueBadge(color = seriesColors.getValue(series.metricId))
             }
             val axisLabel = rememberTextComponent(
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                 textSize = 9.sp,
                 textAlignment = Layout.Alignment.ALIGN_CENTER,
                 lineCount = 2,
@@ -343,21 +344,16 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
             }
             val lineProvider = LineCartesianLayer.LineProvider.series(
                 *definition.orderedMeasurementSeries.map { series ->
-                    val pointProvider = if (series.type == GraphSeriesType.PointOrLine && series.metricId == definition.pointOverlay.metricId) {
-                        rangePointProvider
-                    } else {
-                        null
-                    }
                     LineCartesianLayer.rememberLine(
                         fill = LineCartesianLayer.LineFill.single(
-                            fill(if (pointProvider == null) seriesColors.getValue(series.metricId).copy(alpha = 0.5f) else Color.Transparent)
+                            fill(seriesColors.getValue(series.metricId).copy(alpha = 0.5f))
                         ),
                         stroke = LineCartesianLayer.LineStroke.Continuous(
-                            if (pointProvider == null) definition.lineThicknessDp else 0f,
+                            definition.lineThicknessDp,
                             Paint.Cap.ROUND
                         ),
                         pointConnector = definition.pointConnector(),
-                        pointProvider = pointProvider,
+                        pointProvider = null,
                         dataLabel = if (definition.showValueLabels) valueLabels[series.metricId] else null,
                         dataLabelPosition = Position.Vertical.Center
                     )
@@ -383,16 +379,18 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                     )
                 }
             }
-            val axisGuideline = if (definition.showGrid) rememberAxisGuidelineComponent() else null
+            val axisGuidelineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+            val axisGuideline = if (definition.showGrid) rememberAxisGuidelineComponent(fill = fill(axisGuidelineColor)) else null
             val tapMarker = if (definition.showTapMarker) {
                 rememberDefaultCartesianMarker(label = axisLabel)
             } else {
                 null
             }
+            val axisDimLine = rememberLineComponent(fill = fill(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)))
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(264.dp)
             ) {
                 CartesianChartHost(
                     chart = rememberCartesianChart(
@@ -402,12 +400,13 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                             rangeProvider = rangeProvider
                         ),
                         startAxis = if (definition.showAxisLabels) {
-                            VerticalAxis.rememberStart(guideline = axisGuideline)
+                            VerticalAxis.rememberStart(guideline = axisGuideline, line = axisDimLine)
                         } else null,
                         bottomAxis = if (definition.showAxisLabels) {
                             HorizontalAxis.rememberBottom(
                                 label = axisLabel,
                                 guideline = axisGuideline,
+                                line = axisDimLine,
                                 valueFormatter = xFormatter,
                                 itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true) }
                             )
@@ -467,12 +466,17 @@ private fun ChartEventLegendItem(label: String, color: Color, symbol: String) {
 }
 
 @Composable
-private fun ChartLegendItem(label: String, color: Color, shape: LegendShape) {
+private fun ChartLegendItem(label: String, color: Color, shape: LegendShape, lineStrokeDp: Float = 4f) {
+    val density = LocalDensity.current
     val markColor = MaterialTheme.colorScheme.onPrimary
+    val iconSize = if (shape == LegendShape.Line) maxOf(18.dp, lineStrokeDp.dp + 6.dp) else 14.dp
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(Modifier.size(14.dp)) {
+        Canvas(Modifier.size(iconSize, 14.dp)) {
             when (shape) {
-                LegendShape.Line -> drawLine(color, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 4f)
+                LegendShape.Line -> {
+                    val sw = with(density) { lineStrokeDp.dp.toPx() }.coerceAtMost(size.height * 0.85f)
+                    drawLine(color, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = sw)
+                }
                 LegendShape.Bar -> drawRect(color, topLeft = Offset(size.width * 0.35f, size.height * 0.15f), size = androidx.compose.ui.geometry.Size(size.width * 0.3f, size.height * 0.7f))
                 LegendShape.Dot -> drawCircle(color, radius = size.minDimension / 3f)
                 LegendShape.Check -> {

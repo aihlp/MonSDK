@@ -141,7 +141,7 @@ object MoodDefinitions {
                 title = "Track mood and energy",
                 message = "Add mood, energy, emotions, symptoms, and context to reveal patterns.",
                 actionLabel = "Add check-in",
-                imageResourceName = "app_mark",
+                imageResourceName = "onboarding_blood_pressure",
                 imageContentDescription = "Mood monitoring",
                 instructions = listOf("Move each scale from 1 to 10.", "Add helpful, harmful, emotion, symptom, or medication tags."),
                 titleKey = "graph_empty_mood_title",
