@@ -56,7 +56,7 @@ data class SpacingConfig(
     val sectionGapDp: Int = 20,
     val cardPaddingDp: Int = 16,
     val cardGapDp: Int = 12,
-    val chipHeightDp: Int = 24,
+    val chipHeightDp: Int = 32,
     val chipHorizontalPaddingDp: Int = 10,
     val chipGapDp: Int = 6,
     val statColumnGapDp: Int = 28
@@ -75,13 +75,13 @@ data class ShapeConfig(
 
 data class TypographyConfig(
     val tabularNumbers: Boolean = true,
-    val screenTitleSp: Int = 22,
-    val sectionHeaderSp: Int = 16,
-    val statValueSp: Int = 31,
-    val summaryValueSp: Int = 22,
-    val stepperValueSp: Int = 32,
-    val tagLabelSp: Int = 12,
-    val metaSp: Int = 12
+    val screenTitleSp: Int = 20,
+    val sectionHeaderSp: Int = 12,
+    val statValueSp: Int = 30,
+    val summaryValueSp: Int = 20,
+    val stepperValueSp: Int = 28,
+    val tagLabelSp: Int = 11,
+    val metaSp: Int = 9
 )
 
 data class ComponentStyleConfig(
@@ -96,7 +96,7 @@ data class ComponentStyleConfig(
 
 data class AppBarStyleConfig(
     val heightDp: Int = 64,
-    val iconSizeDp: Int = 38,
+    val iconSizeDp: Int = 48,
     val iconRadiusDp: Int = 10,
     val iconResourceName: String = "",
     val iconGradientHex: List<String> = emptyList(),
