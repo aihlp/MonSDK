@@ -499,6 +499,13 @@ object BloodPressureDefinitions {
                 "ai_notification_title_health_insights"
             )
         ),
+        aiOnboardingQuestions = listOf(
+            AiOnboardingQuestionConfig("main_goal", "What is your main goal with blood pressure monitoring?", "ai_question_bp_main_goal", contextKey = "goal"),
+            AiOnboardingQuestionConfig("age", "How old are you?", "ai_question_age", AiOnboardingAnswerType.Number, contextKey = "age"),
+            AiOnboardingQuestionConfig("routine_or_treatment", "Are you taking blood pressure medication or following a specific treatment plan?", "ai_question_bp_treatment", contextKey = "treatmentOrRoutine"),
+            AiOnboardingQuestionConfig("tracked_triggers", "Which factors — stress, salt, alcohol, sleep, activity — most affect your blood pressure?", "ai_question_bp_triggers", contextKey = "trackedTriggers"),
+            AiOnboardingQuestionConfig("limitations", "Any health conditions or clinician instructions the assistant should respect?", "ai_question_bp_limitations", contextKey = "limitations")
+        ),
         aiPromptRoles = AiPromptRoleConfig(
             periodAnalysisRole = "You are a blood pressure monitoring data analyst.",
             chatRole = "You are a calm health assistant with blood pressure, pulse, medication, and context-tag data."

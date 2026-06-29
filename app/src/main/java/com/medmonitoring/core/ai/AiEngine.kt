@@ -78,7 +78,7 @@ private object AiLocalGenerationGate {
 private fun sharedAiModelsDir(context: android.content.Context): java.io.File {
     return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
                android.os.Environment.isExternalStorageManager()) {
-        java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "FlycodeAIModels")
+        java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "AImodel")
     } else {
         context.getExternalFilesDir("ai_models") ?: java.io.File(context.filesDir, "ai_models")
     }

@@ -46,7 +46,6 @@ import com.medmonitoring.app.ui.localizedTitle
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineComponent
 import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
@@ -379,8 +378,6 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                     )
                 }
             }
-            val axisGuidelineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            val axisGuideline = if (definition.showGrid) rememberAxisGuidelineComponent(fill = fill(axisGuidelineColor)) else null
             val tapMarker = if (definition.showTapMarker) {
                 rememberDefaultCartesianMarker(label = axisLabel)
             } else {
@@ -399,12 +396,12 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                         rangeProvider = rangeProvider
                     ),
                     startAxis = if (definition.showAxisLabels) {
-                        VerticalAxis.rememberStart(guideline = axisGuideline, line = axisDimLine, label = axisLabel)
+                        VerticalAxis.rememberStart(guideline = null, line = axisDimLine, label = axisLabel)
                     } else null,
                     bottomAxis = if (definition.showAxisLabels) {
                         HorizontalAxis.rememberBottom(
                             label = axisLabel,
-                            guideline = axisGuideline,
+                            guideline = null,
                             line = axisDimLine,
                             valueFormatter = xFormatter,
                             itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true) }

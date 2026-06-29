@@ -474,7 +474,10 @@ class MedViewModel @Inject constructor(
                     }
                     AiMenuAction.CONFIGURE_AI -> aiChatRepository.startOnboarding()
                     AiMenuAction.SET_REMINDER -> onOpenReminder()
-                    AiMenuAction.RECOMMEND_GOAL -> aiChatRepository.recommendGoal(baseAnalysisUseCase.run())
+                    AiMenuAction.RECOMMEND_GOAL -> {
+                        aiChatRepository.showAnalysisStatus(stringProvider.getString(R.string.ai_status_starting_analysis))
+                        AiAnalysisWorker.runOnce(appContext, program.programId)
+                    }
                     AiMenuAction.CLEAR_HISTORY -> aiChatRepository.clearAiContext()
                 }
             } finally {
@@ -573,7 +576,15 @@ class MedViewModel @Inject constructor(
 
     fun setAiDailyMotivation(enabled: Boolean) {
         if (!hasAiAccess()) return
-        viewModelScope.launch { aiChatRepository.updateSettings { it.copy(dailyMotivationEnabled = enabled) } }
+        viewModelScope.launch {
+            aiChatRepository.updateSettings { it.copy(dailyMotivationEnabled = enabled) }
+            if (enabled) {
+                AiAnalysisWorker.schedule(appContext)
+            } else {
+                androidx.work.WorkManager.getInstance(appContext)
+                    .cancelUniqueWork(AiAnalysisWorker.UNIQUE_WORK)
+            }
+        }
     }
 
     fun formattedTimestamp(): String {

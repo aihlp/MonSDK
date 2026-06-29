@@ -221,7 +221,7 @@ class AiProfileRepository @Inject constructor(
 private fun sharedAiModelsDir(context: android.content.Context): File {
     return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
                android.os.Environment.isExternalStorageManager()) {
-        File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "FlycodeAIModels")
+        File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "AImodel")
     } else {
         context.getExternalFilesDir("ai_models") ?: File(context.filesDir, "ai_models")
     }
