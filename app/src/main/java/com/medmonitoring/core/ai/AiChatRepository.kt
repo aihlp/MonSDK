@@ -357,7 +357,7 @@ class AiChatRepository @Inject constructor(
 
     private suspend fun saveOnboardingAnswer(text: String) {
         val facts = db.aiProfileFactDao().getFacts().associateBy { it.key }
-        val nextQuestion = onboardingQuestions.firstOrNull { facts[it.key] == null }
+        val nextQuestion = onboardingQuestions.firstOrNull { facts[it.id] == null }
         if (nextQuestion == null) {
             addAssistant("text", stringProvider.getString(R.string.ai_status_onboarding_ready))
             return
@@ -365,15 +365,15 @@ class AiChatRepository @Inject constructor(
         val now = System.currentTimeMillis()
         db.aiProfileFactDao().upsert(
             com.medmonitoring.core.storage.entity.AiProfileFactEntity(
-                id = nextQuestion.key,
-                key = nextQuestion.key,
+                id = nextQuestion.id,
+                key = nextQuestion.id,
                 value = normalizeProfileAnswer(nextQuestion, text),
                 updatedAt = now
             )
         )
         val updatedFacts = db.aiProfileFactDao().getFacts()
         val status = when {
-            onboardingQuestions.all { question -> updatedFacts.any { it.key == question.key } } -> "ready"
+            onboardingQuestions.all { question -> updatedFacts.any { it.key == question.id } } -> "ready"
             updatedFacts.isNotEmpty() -> "partial"
             else -> "none"
         }
@@ -680,7 +680,7 @@ class AiChatRepository @Inject constructor(
     }
 
     private fun nextQuestionText(doneKeys: Set<String>): String {
-        val question = onboardingQuestions.firstOrNull { it.key !in doneKeys }
+        val question = onboardingQuestions.firstOrNull { it.id !in doneKeys }
             ?: return stringProvider.getString(R.string.ai_status_onboarding_ready)
         return question.questionKey?.let { stringProvider.getStringByName(it, question.question) } ?: question.question
     }
