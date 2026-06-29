@@ -204,11 +204,10 @@ class AiAnalysisUseCase @Inject constructor(
 
     private fun renderDailyResponse(decision: AiDailyDecision, analytics: AnalyticsState): AiResponseJson {
         val now = System.currentTimeMillis()
-        val finding = decision.findingIndex
-            .takeIf { it > 0 }
-            ?.let { analytics.allFindings.getOrNull(it - 1) }
+        val finding = analytics.allFindings.firstOrNull()
         val summary = dailySummary(decision, analytics, finding)
-        val recommendation = decision.recommendation.cleanModelText(MAX_RECOMMENDATION_LENGTH)
+        val recommendation = decision.recommendations.firstOrNull()?.action.orEmpty()
+            .cleanModelText(MAX_RECOMMENDATION_LENGTH)
             .let { if (it.isLikelyEnglishForCurrentLocale()) "" else it }
             .ifBlank { fallbackRecommendation(analytics, finding) }
         val checklist = decision.checklist

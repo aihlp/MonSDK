@@ -554,12 +554,7 @@ object BloodPressureDefinitions {
         actions = listOf(
             EventSpec(
                 "medication",
-                statuses = listOf("taken", "missed"),
-                adherence = ActionAdherenceConfig(
-                    positiveStatus = "taken",
-                    negativeStatus = "missed",
-                    scheduleType = AdherenceScheduleType.DAILY
-                )
+                statuses = listOf("taken", "missed")
             )
         ),
         tagGroups = listOf(

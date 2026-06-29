@@ -26,7 +26,6 @@ import com.medmonitoring.core.analytics.ProgramRecordMapper
 import com.medmonitoring.core.config.ConfigStrictMode
 import com.medmonitoring.core.domain.model.*
 import com.medmonitoring.core.units.UnitPreferenceStore
-import kotlin.math.roundToInt
 import com.medmonitoring.core.domain.repository.EventRepository
 import com.medmonitoring.core.ingestion.IngestionManager
 import com.medmonitoring.core.ingestion.HealthConnectDataSource
@@ -121,10 +120,10 @@ class MedViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            repository.getLastInput()?.let { (med, values) ->
+            repository.getLastInput(program.programId)?.let { (med, values) ->
                 input.value = input.value.copy(
                     eventTexts = input.value.eventTexts.mapValues { (_, text) -> med.ifBlank { text } },
-                    metricValues = input.value.metricValues + values.mapValues { it.value.toDouble() }
+                    metricValues = input.value.metricValues + values
                 )
             }
         }
@@ -216,8 +215,9 @@ class MedViewModel @Inject constructor(
         val state = input.value
         viewModelScope.launch {
             repository.saveLastInput(
+                program.programId,
                 state.eventTexts.values.firstOrNull().orEmpty(),
-                state.metricValues.mapValues { it.value.roundToInt() }
+                state.metricValues
             )
         }
     }
