@@ -328,15 +328,15 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
             )
             val safePointColor = definition.pointOverlay.safeColorHex.toComposeColor() ?: MaterialTheme.colorScheme.primary
             val dangerPointColor = definition.pointOverlay.dangerColorHex.toComposeColor() ?: MaterialTheme.colorScheme.error
-            val rangePointProvider = remember(definition.pointOverlay) {
+            val rangePointProvider = remember(definition.pointOverlay, safePointColor, dangerPointColor) {
                 RangeAwarePointProvider(
                     normalRange = definition.pointOverlay.normalRange,
                     normalPoint = LineCartesianLayer.point(
-                        ShapeComponent(fill(safePointColor), CorneredShape.Pill),
+                        ShapeComponent(fill(safePointColor.copy(alpha = 0.5f)), CorneredShape.Pill),
                         12.dp
                     ),
                     outOfRangePoint = LineCartesianLayer.point(
-                        ShapeComponent(fill(dangerPointColor), CorneredShape.Pill),
+                        ShapeComponent(fill(dangerPointColor.copy(alpha = 0.5f)), CorneredShape.Pill),
                         12.dp
                     )
                 )
@@ -350,7 +350,7 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                     }
                     LineCartesianLayer.rememberLine(
                         fill = LineCartesianLayer.LineFill.single(
-                            fill(if (pointProvider == null) seriesColors.getValue(series.metricId) else Color.Transparent)
+                            fill(if (pointProvider == null) seriesColors.getValue(series.metricId).copy(alpha = 0.5f) else Color.Transparent)
                         ),
                         stroke = LineCartesianLayer.LineStroke.Continuous(
                             if (pointProvider == null) definition.lineThicknessDp else 0f,

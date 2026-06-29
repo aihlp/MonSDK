@@ -4,27 +4,27 @@
   "flavors": [
     {
       "name": "bloodpressure",
-      "applicationId": "com.medmonitoring.bloodpressure",
+      "applicationId": "com.flycode.bloodpressure",
       "program": "blood-pressure-monitor",
-      "appName": "BP Monitor",
-      "versionCode": 1,
-      "versionName": "1.0"
+      "appName": "Blood pressure | Hypertension",
+      "versionCode": 300,
+      "versionName": "3.0"
     },
     {
       "name": "glucose",
-      "applicationId": "com.medmonitoring.glucose",
+      "applicationId": "com.flycode.sugarlevel",
       "program": "diabetes-glucose-monitor",
-      "appName": "Glucose Monitor",
-      "versionCode": 1,
-      "versionName": "1.0"
+      "appName": "Sugar Level | Diabetes Control",
+      "versionCode": 300,
+      "versionName": "3.0"
     },
     {
       "name": "mood",
-      "applicationId": "com.medmonitoring.mood",
+      "applicationId": "com.flycode.mood",
       "program": "mood-energy-monitor",
-      "appName": "Mood Monitor",
-      "versionCode": 1,
-      "versionName": "1.0"
+      "appName": "Mental Health Diary | Emotions",
+      "versionCode": 300,
+      "versionName": "3.0"
     }
   ]
 }

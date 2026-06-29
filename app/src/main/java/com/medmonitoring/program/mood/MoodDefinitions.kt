@@ -128,6 +128,8 @@ object MoodDefinitions {
             minPadding = 1,
             maxPadding = 1,
             visibleRecordCount = 7,
+            lineThicknessDp = 12f,
+            lineCurvature = 1f,
             horizontalPastScroll = true,
             showGrid = true,
             showAxisLabels = true,
