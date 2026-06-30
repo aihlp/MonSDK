@@ -31,7 +31,11 @@ class DiabetesProgramFixtureTest {
             setOf(HealthConnectRecordType.BLOOD_GLUCOSE, HealthConnectRecordType.WEIGHT),
             mappings.filter { it.role == HealthConnectMappingRole.PRIMARY_METRIC }.map { it.recordType }.toSet()
         )
-        assertFalse(mappings.any { it.recordType == HealthConnectRecordType.BLOOD_PRESSURE })
+        // Blood pressure is intentionally present, but only as a CONTEXT_TAG (high readings become a
+        // "High BP" tag on diabetes records) — it must never be a PRIMARY_METRIC for this program.
+        assertFalse(
+            mappings.any { it.recordType == HealthConnectRecordType.BLOOD_PRESSURE && it.role == HealthConnectMappingRole.PRIMARY_METRIC }
+        )
         assertEquals(mapOf("level" to "glucose"), mappings.first { it.recordType == HealthConnectRecordType.BLOOD_GLUCOSE }.metricMappings)
         assertEquals(mapOf("weight" to "weight"), mappings.first { it.recordType == HealthConnectRecordType.WEIGHT }.metricMappings)
     }
@@ -43,6 +47,7 @@ class DiabetesProgramFixtureTest {
 
         assertEquals(
             setOf(
+                HealthConnectRecordType.BLOOD_PRESSURE,
                 HealthConnectRecordType.STEPS,
                 HealthConnectRecordType.EXERCISE,
                 HealthConnectRecordType.SLEEP
@@ -58,10 +63,11 @@ class DiabetesProgramFixtureTest {
     @Test
     fun glucoseWheelInputDeclaresDecimalStepAndUnitModesOnInputBlock() {
         val block = module.ui.recordBlocks.first { it.configId == "glucose" }
-        val modes = block.inputConfig.unitModes
+        val inputConfig = block.inputConfig ?: error("glucose record block has no inputConfig")
+        val modes = inputConfig.unitModes
 
-        assertEquals(0.1, block.inputConfig.step, 0.0)
-        assertEquals(1, block.inputConfig.decimalPlaces)
+        assertEquals(0.1, inputConfig.step, 0.0)
+        assertEquals(1, inputConfig.decimalPlaces)
         assertEquals(listOf("mmol_l", "mg_dl"), modes.map { it.id })
         assertEquals("mmol/L", modes[0].unit)
         assertEquals("mg/dL", modes[1].unit)
@@ -118,12 +124,15 @@ class DiabetesProgramFixtureTest {
 
     @Test
     fun weightWheelInputUsesSharedHorizontalWheelConfig() {
-        val block = module.ui.recordBlocks.first { it.configId == "weight" }
+        // Weight isn't its own record block: it's the tracked source inside the "bmi"
+        // ComputedMetricInputWidget block, keyed by metric id in inputConfigs.
+        val block = module.ui.recordBlocks.first { it.configId == "bmi" }
         val metric = module.program.metricComponents.first { it.id == "weight" }
-        val modes = block.inputConfig.unitModes
+        val inputConfig = block.inputConfigs["weight"] ?: error("bmi record block has no weight inputConfig")
+        val modes = inputConfig.unitModes
 
-        assertEquals(1.0, block.inputConfig.step, 0.0)
-        assertEquals(0, block.inputConfig.decimalPlaces)
+        assertEquals(1.0, inputConfig.step, 0.0)
+        assertEquals(0, inputConfig.decimalPlaces)
         assertEquals(listOf("kg", "lb", "st"), modes.map { it.id })
         assertEquals("kg", metric.unit)
         assertEquals("metric_weight", metric.labelKey)
@@ -174,7 +183,8 @@ class DiabetesProgramFixtureTest {
             records = mapped,
             analytics = analytics,
             anamnesis = "Type 2 diabetes self-monitoring.",
-            model = AiModelRegistry.recommendedModels.first()
+            model = AiModelRegistry.recommendedModels.first(),
+            modelPath = "/data/test/model.gguf"
         )
 
         assertEquals(5, analytics.dataSummary.recordCount)
@@ -206,7 +216,9 @@ class DiabetesProgramFixtureTest {
     }
 
     @Test
-    fun sixDiabetesRecordsProduceEarlyContextFindingsWithoutMedicationAdherence() {
+    fun sixDiabetesRecordsWithMedicationEventsProduceAdherenceAndEarlyContextFindings() {
+        // Diabetes (insulin/metformin) tracks medication the same way BP does — once real "taken"/
+        // "missed" events exist, the dashboard should surface adherence, same as any other program.
         val records = (1..6).map { index ->
             UserRecord(
                 id = "six-$index",
@@ -220,10 +232,28 @@ class DiabetesProgramFixtureTest {
 
         val analytics = AnalyticsEngine().calculate(records, module.analytics)
 
-        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
-        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_missed_medication" })
+        assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
+        assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_missed_medication" })
         assertTrue(analytics.allFindings.any { it.dimensionKey == "unhealthy" })
         assertTrue(analytics.allFindings.none { it.type == "adherence" })
+    }
+
+    @Test
+    fun diabetesDashboardOmitsAdherenceTileWhenNoMedicationEventsRecordedYet() {
+        // Without medication events, showing "Adherence: 0%" would be misleading empty-state noise.
+        val records = (1..5).map { index ->
+            UserRecord(
+                id = "no-meds-$index",
+                programId = module.program.programId,
+                timestamp = Instant.parse("2026-06-1${index}T08:00:00Z"),
+                measurements = listOf(Measurement("glucose", 6.0, "mmol/L"))
+            )
+        }
+
+        val analytics = AnalyticsEngine().calculate(records, module.analytics)
+
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
+        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_missed_medication" })
     }
 
     @Test
@@ -244,15 +274,20 @@ class DiabetesProgramFixtureTest {
 
         val analytics = AnalyticsEngine().calculate(records, module.analytics)
 
+        // MetricByTagCombinationRule/MetricByTagRule use generic Tagged/Other/Combined group labels,
+        // not tag-value-specific ones (e.g. "Alcohol + Evening") — sourceRuleId + group sizes are what
+        // actually identify which comparison a finding represents.
         assertTrue(analytics.allFindings.any {
-            it.sourceRuleId.startsWith("glucose_by_unhealthy_time_of_day_combination") &&
-                it.leftGroupLabel == "Alcohol + Evening" &&
-                it.leftGroupSize == 4 &&
-                it.rightGroupSize == 8
+            it.sourceRuleId == "glucose_by_unhealthy_time_of_day" &&
+                it.leftGroupLabel == "Other" &&
+                it.rightGroupLabel == "Combined" &&
+                it.leftGroupSize == 8 &&
+                it.rightGroupSize == 4
         })
         assertTrue(analytics.allFindings.any {
-            it.sourceRuleId == "glucose_by_unhealthy_alcohol" &&
-                it.leftGroupLabel == "Alcohol"
+            it.sourceRuleId == "glucose_by_unhealthy" &&
+                it.leftGroupLabel == "Tagged" &&
+                it.leftGroupSize == 4
         })
     }
 }

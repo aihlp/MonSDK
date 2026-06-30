@@ -18,6 +18,7 @@ import java.util.Locale
 class AiPromptBuilderContextTest {
     private val program = DiabetesProgramModule.program
     private val builder = AiPromptBuilder()
+    private val TEST_MODEL_PATH = "/data/test/model.gguf"
 
     @Test
     fun diabetesOnboardingFactsUseProgramContextKeysInPrompt() {
@@ -36,6 +37,7 @@ class AiPromptBuilderContextTest {
                 fact("limitations", "Follow clinician glucose plan")
             ),
             model = AiModelRegistry.recommendedModels.first(),
+            modelPath = TEST_MODEL_PATH,
             locale = Locale.ENGLISH
         ).prompt
 
@@ -64,6 +66,7 @@ class AiPromptBuilderContextTest {
                 goal("deleted", "Track the same late snack", AiGoalStatus.DELETED, enabled = false)
             ),
             model = AiModelRegistry.recommendedModels.first(),
+            modelPath = TEST_MODEL_PATH,
             locale = Locale.ENGLISH
         ).prompt
 

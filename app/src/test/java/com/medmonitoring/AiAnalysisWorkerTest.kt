@@ -1,6 +1,5 @@
 package com.medmonitoring
 
-import com.medmonitoring.core.ai.AiConversationContract
 import com.medmonitoring.core.ai.AiPromptBuilder
 import com.medmonitoring.core.ai.AiQuestionResponseGrammar
 import com.medmonitoring.core.ai.AiResponseGrammar
@@ -23,6 +22,8 @@ import java.time.Instant
 import java.util.Locale
 
 class AiAnalysisWorkerTest {
+    private val TEST_MODEL_PATH = "/data/test/model.gguf"
+
     @Test
     fun promptContainsSafetyRulesAndStrictJsonContract() {
         val analytics = AnalyticsEngine().calculate(emptyList(), BloodPressureDefinitions.analyticsConfig)
@@ -36,13 +37,13 @@ class AiAnalysisWorkerTest {
             checklist = emptyList()
         )
 
+        // Prompt format: compact JSON variables (see AiPromptBuilder.renderPrompt), not XML tags.
+        // The "reasoning" field and XML data tags were deliberately removed earlier (a 0.5B model
+        // burned its token budget on a duplicated "reasoning" field that was never read downstream).
         assertTrue(prompt.contains("Do not diagnose"))
         assertTrue(prompt.contains("JSON only"))
-        assertTrue(prompt.contains("<system>"))
-        assertTrue(prompt.contains("<metrics_summary>"))
-        assertTrue(prompt.contains("<statistical_findings>"))
-        assertTrue(prompt.contains("<output_format>"))
-        assertTrue(prompt.contains("reasoning"))
+        assertTrue(prompt.contains("Output JSON fields: summary,analysis,recommendations,checklist,confidence,alert."))
+        assertFalse(prompt.contains("\"reasoning\""))
         assertTrue(prompt.contains("recommendations"))
         assertTrue(prompt.contains("confidence"))
         assertFalse(prompt.contains("findingIndex"))
@@ -52,9 +53,9 @@ class AiAnalysisWorkerTest {
         assertTrue(AiResponseGrammar.gbnf.contains("\"\\\"checklist\\\"\""))
         assertTrue(AiResponseGrammar.gbnf.contains("\"\\\"alert\\\"\""))
         assertTrue(prompt.contains("\"recordCount\""))
-        assertTrue(prompt.contains("\"metrics\""))
+        assertTrue(prompt.contains("\"keyMetrics\""))
         assertTrue(prompt.contains("\"riskFindingCount\""))
-        assertTrue(prompt.contains("patient_context"))
+        assertTrue(prompt.contains("\"patientContext\""))
         assertTrue(prompt.contains("No known restrictions."))
         assertFalse(prompt.contains("\"coverage\""))
         assertFalse(prompt.contains("\"unavailableMetrics\""))
@@ -82,7 +83,7 @@ class AiAnalysisWorkerTest {
 
         assertTrue(prompt.contains("español (es)"))
         assertTrue(prompt.contains("Always output final text fields in español"))
-        assertTrue(prompt.contains("<target_language>es</target_language>"))
+        assertTrue(prompt.contains("\"locale\":\"es\""))
         assertFalse(prompt.contains("\"fallbackLocale\":\"en\""))
         assertFalse(prompt.contains("\"labelPolicy\""))
     }
@@ -103,7 +104,7 @@ class AiAnalysisWorkerTest {
             checklist = emptyList()
         )
 
-        assertTrue(prompt.contains("<metrics_summary>"))
+        assertTrue(prompt.contains("\"keyMetrics\""))
         assertTrue(prompt.contains("\"recordCount\":5"))
         assertTrue(prompt.contains("\"analysisLevel\":\"BASIC_3_9\""))
         assertTrue(prompt.contains("\"inputRecordCount\":0"))
@@ -118,7 +119,8 @@ class AiAnalysisWorkerTest {
             anamnesis = "",
             profileFacts = emptyList(),
             checklist = emptyList(),
-            model = com.medmonitoring.core.ai.AiModelRegistry.recommendedModels.first()
+            model = com.medmonitoring.core.ai.AiModelRegistry.recommendedModels.first(),
+            modelPath = TEST_MODEL_PATH
         ).maxTokens >= 140)
     }
 
@@ -138,6 +140,7 @@ class AiAnalysisWorkerTest {
             profileFacts = profileFacts(),
             checklist = emptyList(),
             model = com.medmonitoring.core.ai.AiModelRegistry.recommendedModels.first(),
+            modelPath = TEST_MODEL_PATH,
             locale = Locale("ru", "RU")
         )
 
@@ -152,7 +155,7 @@ class AiAnalysisWorkerTest {
         assertTrue(request.prompt.contains("\"keyMetrics\""))
         assertTrue(request.prompt.contains("\"priorityFindings\""))
         assertTrue(request.prompt.contains("\"age\":\"45\""))
-        assertTrue(request.prompt.contains("\"sex\":\"мужчина\""))
+        assertTrue(request.prompt.contains("\"gender\":\"мужчина\""))
         assertTrue(request.prompt.contains("\"limitations\":\"не бегать\""))
         assertTrue(request.prompt.contains("\"userMessage\":\"Как дела\""))
         assertFalse(request.prompt.contains("\"coverage\""))
@@ -182,10 +185,11 @@ class AiAnalysisWorkerTest {
             checklist = emptyList(),
             goals = goals(),
             model = com.medmonitoring.core.ai.AiModelRegistry.recommendedModels.first(),
+            modelPath = TEST_MODEL_PATH,
             locale = Locale("ru", "RU")
         )
 
-        assertTrue(request.prompt.contains("<statistical_findings>"))
+        assertTrue(request.prompt.contains("\"priorityFindings\""))
         assertTrue(request.prompt.contains("rejected:"))
         assertTrue(request.prompt.contains("achieved:"))
         assertFalse(request.prompt.contains("\"coverage\""))
@@ -196,10 +200,10 @@ class AiAnalysisWorkerTest {
     }
 
     private fun profileFacts() = listOf(
-        AiProfileFactEntity(AiConversationContract.PROFILE_MAIN_GOAL, AiConversationContract.PROFILE_MAIN_GOAL, "держать давление стабильным", 1L),
-        AiProfileFactEntity(AiConversationContract.PROFILE_AGE, AiConversationContract.PROFILE_AGE, "45", 1L),
-        AiProfileFactEntity(AiConversationContract.PROFILE_GENDER, AiConversationContract.PROFILE_GENDER, "мужчина", 1L),
-        AiProfileFactEntity(AiConversationContract.PROFILE_LIMITATIONS, AiConversationContract.PROFILE_LIMITATIONS, "не бегать", 1L)
+        AiProfileFactEntity("main_goal", "main_goal", "держать давление стабильным", 1L),
+        AiProfileFactEntity("age", "age", "45", 1L),
+        AiProfileFactEntity("gender", "gender", "мужчина", 1L),
+        AiProfileFactEntity("limitations", "limitations", "не бегать", 1L)
     )
 
     private fun goals() = listOf(

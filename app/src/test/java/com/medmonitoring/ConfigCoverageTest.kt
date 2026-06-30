@@ -76,9 +76,15 @@ class ConfigCoverageTest {
 
     @Test
     fun declaredLocalizationKeysExistInBaseAndRussianResources() {
+        // Some keys (app_name, program-display-name strings) are intentionally per-flavor — each of
+        // the 3 apps needs its own distinct name — so they live only under src/bloodpressure/res, not
+        // the shared src/main/res base. Mirror real Android resource merging: union main + the
+        // bloodpressure flavor's own resources, since that's what actually resolves for a BP build.
         val requiredKeys = program.localization.translatableStringKeys
-        val baseKeys = stringResourceNames(File("src/main/res/values/strings.xml"))
-        val russianKeys = stringResourceNames(File("src/main/res/values-ru/strings.xml"))
+        val baseKeys = stringResourceNames(File("src/main/res/values/strings.xml")) +
+            stringResourceNames(File("src/bloodpressure/res/values/strings.xml"))
+        val russianKeys = stringResourceNames(File("src/main/res/values-ru/strings.xml")) +
+            stringResourceNames(File("src/bloodpressure/res/values-ru/strings.xml"))
 
         assertEquals(emptySet<String>(), requiredKeys - baseKeys)
         assertEquals(emptySet<String>(), requiredKeys - russianKeys)

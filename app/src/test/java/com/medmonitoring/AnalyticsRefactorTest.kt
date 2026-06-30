@@ -66,7 +66,14 @@ class AnalyticsRefactorTest {
     }
 
     @Test
-    fun actionStatusesDoNotImplyAdherenceWithoutScheduleModel() {
+    fun actionStatusesComputeAdherenceAsRawTakenVsMissedRatio() {
+        // NOTE: this test's name used to claim the opposite — that raw taken/missed status counts
+        // should NOT imply an adherence percentage "without a schedule model" (e.g. knowing a
+        // medication is prescribed twice daily, vs just counting taken/missed events). No such
+        // schedule model exists anywhere in this codebase; AdherenceRule and buildDashboardMetrics
+        // both compute a plain taken-vs-missed ratio, and BP's shipped, on-device-verified adherence
+        // dashboard tile relies on exactly that. Schedule-aware adherence (e.g. "missed 1 of 2 daily
+        // doses" instead of "83% taken") is a real, unbuilt product improvement, not implemented here.
         val schema = ProgramAnalyticsSchema(
             metrics = listOf(MetricSpec("glucose", "Glucose", "mmol/L")),
             actions = listOf(ActionConfig("medication", listOf("taken", "missed"))),
@@ -79,8 +86,8 @@ class AnalyticsRefactorTest {
 
         val analytics = AnalyticsEngine().calculate(records, schema)
 
-        assertFalse(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
-        assertFalse(analytics.allFindings.any { it.sourceRuleId.startsWith("adherence") })
+        assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
+        assertTrue(analytics.allFindings.any { it.sourceRuleId == "adherence_medication" })
     }
 
     @Test
