@@ -519,11 +519,14 @@ private fun rememberValueBadge(color: Color, lineThicknessDp: Float): TextCompon
     val textSize = with(density) { (badgeHeightDp * 0.55f).dp.toSp() }
     return rememberTextComponent(
         color = Color.White,
+        typeface = android.graphics.Typeface.DEFAULT_BOLD,
         textSize = textSize,
         textAlignment = Layout.Alignment.ALIGN_CENTER,
         padding = insets(horizontal = (badgeHeightDp * 0.32f).dp, vertical = (badgeHeightDp * 0.18f).dp),
         background = rememberShapeComponent(
-            fill = fill(color),
+            // Background matches the chart line's fill alpha (0.5f); the text itself stays fully
+            // opaque white (and bold) so the number stays legible against the lighter pill.
+            fill = fill(color.copy(alpha = 0.5f)),
             shape = CorneredShape.Pill
         )
     )
