@@ -246,7 +246,9 @@ private fun EmptyStateBlock(definition: GraphDefinition, onSetReminder: () -> Un
 
 @Composable
 private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphDefinition) {
-    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+    // Fully transparent: only the chart's own "normal range" safe-zone decoration should carry a
+    // background tint. A surface-colored container behind the whole graph reads as a stray card.
+    Surface(modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
         Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val fallbackSeriesColor = MaterialTheme.colorScheme.primary
             val seriesColors = remember(definition.series, fallbackSeriesColor) {

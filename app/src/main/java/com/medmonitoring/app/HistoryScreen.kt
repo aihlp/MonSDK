@@ -54,7 +54,7 @@ internal fun HistoryCards(
     val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault())
     var editingRecord by remember { mutableStateOf<UserRecord?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text(stringResource(R.string.history), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.history).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         records.forEach { record ->
             var expanded by remember { mutableStateOf(false) }
             var tagsExpanded by remember(record.id) { mutableStateOf(false) }

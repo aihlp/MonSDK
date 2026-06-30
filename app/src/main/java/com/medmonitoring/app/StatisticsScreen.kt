@@ -143,7 +143,7 @@ private fun FindingsCarousel(findings: List<FindingCardModel>) {
         .coerceIn(250, 390).dp
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.findings), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.findings).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
                 stringResource(R.string.insights_swipe, findings.size),
                 style = MaterialTheme.typography.bodySmall,
