@@ -1,10 +1,19 @@
 package com.medmonitoring.core.analytics
 
 import com.medmonitoring.core.domain.model.*
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/**
+ * Formats a metric value at its configured canonical precision (0 for most metrics, e.g. 1 for
+ * mmol/L glucose). Rounding everything to an int here and letting AnalyticsUnitFormatter re-derive
+ * the display unit from that rounded string would silently double-round sub-1 metrics.
+ */
+private fun Double.formatAtPrecision(decimalPlaces: Int): String =
+    if (decimalPlaces <= 0) roundToInt().toString() else String.format(Locale.US, "%.${decimalPlaces}f", this)
 
 sealed interface AnalyticsRule {
     val id: String
@@ -37,30 +46,34 @@ class AnalyticsEngine @Inject constructor() {
             val positive = records.countActions(trackedAction.key, positiveStatus)
             val negative = records.countActions(trackedAction.key, negativeStatus)
             val total = positive + negative
-            metrics += StatisticMetric(
-                id = "dashboard_adherence",
-                label = "Adherence",
-                value = if (total == 0) "0" else ((positive.toDouble() / total) * 100.0).roundToInt().toString(),
-                unit = "%",
-                role = StatisticRole.Percent,
-                sourceRuleId = "dashboard",
-                labelKey = "dashboard_adherence"
-            )
-            metrics += StatisticMetric(
-                id = "dashboard_missed_medication",
-                label = "Missed",
-                value = negative.toString(),
-                role = StatisticRole.Count,
-                sourceRuleId = "dashboard",
-                labelKey = "dashboard_missed_medication"
-            )
+            // Suppress these tiles entirely when there's no tracked-action data yet, rather than
+            // showing a misleading "Adherence: 0%" before the user has logged anything.
+            if (total > 0) {
+                metrics += StatisticMetric(
+                    id = "dashboard_adherence",
+                    label = "Adherence",
+                    value = ((positive.toDouble() / total) * 100.0).roundToInt().toString(),
+                    unit = "%",
+                    role = StatisticRole.Percent,
+                    sourceRuleId = "dashboard",
+                    labelKey = "dashboard_adherence"
+                )
+                metrics += StatisticMetric(
+                    id = "dashboard_missed_medication",
+                    label = "Missed",
+                    value = negative.toString(),
+                    role = StatisticRole.Count,
+                    sourceRuleId = "dashboard",
+                    labelKey = "dashboard_missed_medication"
+                )
+            }
         }
         config.metrics.forEach { metric ->
             val average = records.metricValues(metric.key).averageOrNull()
             metrics += StatisticMetric(
                 id = "dashboard_avg_${metric.key}",
                 label = "Avg ${metric.label}",
-                value = if (records.size < config.thresholds.minRecordsForDashboard || average == null) "-" else average.roundToInt().toString(),
+                value = if (records.size < config.thresholds.minRecordsForDashboard || average == null) "-" else average.formatAtPrecision(metric.decimalPlaces),
                 unit = metric.unit,
                 role = metric.role,
                 sourceRuleId = "dashboard",
@@ -175,7 +188,7 @@ data class FrequentTagRule(private val groupKey: String) : AnalyticsRule {
                 titleKey = "finding_frequent_prefix",
                 messageKey = "msg_frequent",
                 basisKey = "basis_records",
-                severity = groupKey.tagSeverity(),
+                severity = dimension.role.tagSeverity(),
                 sourceRuleId = id,
                 dimensionKey = groupKey,
                 leftGroupLabel = top.key,
@@ -213,7 +226,11 @@ data class FrequentTagCombinationRule(private val groups: List<String>) : Analyt
                 titleKey = "finding_combination",
                 messageKey = "msg_combination",
                 basisKey = "basis_records",
-                severity = if (groups.any { it.tagSeverity() == FindingSeverity.Risk }) FindingSeverity.Risk else FindingSeverity.Neutral,
+                severity = if (groups.any { key -> schema.tagGroups.firstOrNull { it.key == key }?.role?.tagSeverity() == FindingSeverity.Risk }) {
+                    FindingSeverity.Risk
+                } else {
+                    FindingSeverity.Neutral
+                },
                 sourceRuleId = id,
                 dimensionKey = groups.joinToString("+"),
                 leftGroupLabel = top.key,
@@ -352,7 +369,7 @@ data class ExtremeValueRule(private val metricKey: String, private val mode: Str
         } ?: return emptyList()
         val exceedsDanger = if (mode == "lowest") selected.second.value < threshold else selected.second.value > threshold
         if (!exceedsDanger) return emptyList()
-        val value = selected.second.value.roundToInt()
+        val value = selected.second.value.formatAtPrecision(metric.decimalPlaces)
         val label = if (mode == "lowest") "Lowest" else "Highest"
         return listOf(
             Finding(
@@ -361,7 +378,7 @@ data class ExtremeValueRule(private val metricKey: String, private val mode: Str
                 title = "$label ${metric.label} recorded",
                 message = "$label ${metric.label} was $value ${metric.unit}.",
                 effectDirection = if (mode == "lowest") EffectDirection.LOWER else EffectDirection.HIGHER,
-                evidence = listOf(StatisticMetric("${id}_value", metric.label, value.toString(), metric.unit, metric.role, id, labelKey = metric.labelKey, unitKey = metric.unitKey)),
+                evidence = listOf(StatisticMetric("${id}_value", metric.label, value, metric.unit, metric.role, id, labelKey = metric.labelKey, unitKey = metric.unitKey)),
                 basis = "Based on ${records.size} records.",
                 titleKey = "finding_extreme",
                 messageKey = "msg_extreme",
@@ -403,10 +420,12 @@ private fun comparisonFinding(
     val absoluteDifference = abs(rightAverage - leftAverage)
     val percentDifference = if (leftAverage == 0.0) 0.0 else (absoluteDifference / leftAverage) * 100.0
     val metricKey = id.substringBefore("_by_")
-    val meaningfulDifference = config.metrics.firstOrNull { it.key == metricKey }?.meaningfulDifference ?: 0.0
+    val matchedMetric = config.metrics.firstOrNull { it.key == metricKey }
+    val meaningfulDifference = matchedMetric?.meaningfulDifference ?: 0.0
     if (absoluteDifference < meaningfulDifference && percentDifference < config.thresholds.minDifferencePercent) return emptyList()
-    val rightRounded = rightAverage.roundToInt()
-    val leftRounded = leftAverage.roundToInt()
+    val decimalPlaces = matchedMetric?.decimalPlaces ?: 0
+    val rightRounded = rightAverage.formatAtPrecision(decimalPlaces)
+    val leftRounded = leftAverage.formatAtPrecision(decimalPlaces)
     return listOf(
         Finding(
             stableKey = id,
@@ -419,8 +438,8 @@ private fun comparisonFinding(
                 else -> EffectDirection.SAME
             },
             evidence = listOf(
-                StatisticMetric("${id}_right", rightLabel, rightRounded.toString(), unit, StatisticRole.Primary, id, labelKey = rightLabel.analyticsLabelKey()),
-                StatisticMetric("${id}_left", leftLabel, leftRounded.toString(), unit, StatisticRole.Primary, id, labelKey = leftLabel.analyticsLabelKey())
+                StatisticMetric("${id}_right", rightLabel, rightRounded, unit, StatisticRole.Primary, id, labelKey = rightLabel.analyticsLabelKey()),
+                StatisticMetric("${id}_left", leftLabel, leftRounded, unit, StatisticRole.Primary, id, labelKey = leftLabel.analyticsLabelKey())
             ),
             basis = basis,
             titleKey = "finding_comparison",
@@ -483,12 +502,17 @@ private val FindingSeverity.priority: Int
         FindingSeverity.Neutral -> 2
     }
 
-private fun String.tagSeverity(): FindingSeverity {
-    return when (this) {
-        "healthy", "positive_emotions" -> FindingSeverity.Positive
-        "unhealthy", "symptoms", "negative_emotions" -> FindingSeverity.Risk
-        else -> FindingSeverity.Neutral
-    }
+/**
+ * Severity from the program-declared DimensionRole, not the raw group key string. A hardcoded
+ * name-matching heuristic (checking for literal "healthy"/"unhealthy"/"symptoms") silently fell
+ * back to Neutral for any non-standard group key (e.g. "trigger_food"), ignoring the role a program
+ * actually configured via TagGroupConfig.role — the same class of bug fixed earlier for comparison
+ * findings (see higherIsBetter()).
+ */
+private fun DimensionRole.tagSeverity(): FindingSeverity = when (this) {
+    DimensionRole.Helpful -> FindingSeverity.Positive
+    DimensionRole.Harmful, DimensionRole.Symptom -> FindingSeverity.Risk
+    DimensionRole.Context, DimensionRole.Medication, DimensionRole.Custom, DimensionRole.System -> FindingSeverity.Neutral
 }
 
 /**

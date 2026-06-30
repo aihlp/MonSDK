@@ -554,7 +554,8 @@ object DiabetesDefinitions {
                 meaningfulDifference = 1.0,
                 dangerousHigh = 13.0,
                 dangerousLow = 3.5,
-                labelKey = "metric_glucose"
+                labelKey = "metric_glucose",
+                decimalPlaces = 1
             ),
             MetricConfig(
                 key = "weight",
@@ -572,7 +573,8 @@ object DiabetesDefinitions {
                 meaningfulDifference = 1.0,
                 dangerousHigh = 30.0,
                 dangerousLow = 18.5,
-                labelKey = "metric_bmi"
+                labelKey = "metric_bmi",
+                decimalPlaces = 1
             )
         ),
         actions = listOf(ActionConfig("medication", listOf("taken", "missed"))),

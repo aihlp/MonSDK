@@ -331,7 +331,9 @@ data class MetricConfig(
     val dangerousHigh: Double? = null,
     val dangerousLow: Double? = null,
     val labelKey: String? = null,
-    val unitKey: String? = null
+    val unitKey: String? = null,
+    /** Decimal precision for displaying this metric's canonical value (e.g. 1 for mmol/L glucose). */
+    val decimalPlaces: Int = 0
 )
 
 data class ActionConfig(
