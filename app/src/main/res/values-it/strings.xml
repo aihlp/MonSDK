@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pressione arteriosa</string>
     <string name="settings">Impostazioni</string>
     <string name="tab_record">REGISTRA</string>
     <string name="tab_statistics">STATISTICHE</string>

@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Bloeddruk</string>
     <string name="settings">Instellingen</string>
     <string name="tab_record">REGISTREREN</string>
     <string name="tab_statistics">STATISTIEK</string>

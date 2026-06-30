@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ضغط الدم</string>
     <string name="settings">الإعدادات</string>
     <string name="tab_record">تسجيل</string>
     <string name="tab_statistics">الإحصاءات</string>

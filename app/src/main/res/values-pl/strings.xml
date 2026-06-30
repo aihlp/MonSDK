@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cisnienie krwi</string>
     <string name="settings">Ustawienia</string>
     <string name="tab_record">WPIS</string>
     <string name="tab_statistics">STATYSTYKI</string>

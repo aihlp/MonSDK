@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tension arterielle</string>
     <string name="settings">Parametres</string>
     <string name="tab_record">SAISIE</string>
     <string name="tab_statistics">STATISTIQUES</string>
