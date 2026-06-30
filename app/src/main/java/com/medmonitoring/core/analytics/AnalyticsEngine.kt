@@ -250,7 +250,8 @@ data class MetricByTagRule(private val metricKey: String, private val tagGroupKe
             recordCount = records.size,
             leftGroupSize = tagged.size,
             rightGroupSize = untagged.size,
-            dimensionKey = tagGroupKey
+            dimensionKey = tagGroupKey,
+            higherIsBetter = metric.higherIsBetter()
         )
     }
 }
@@ -294,7 +295,8 @@ data class MetricByTagCombinationRule(
             recordCount = records.size,
             leftGroupSize = rest.size,
             rightGroupSize = combined.size,
-            dimensionKey = tagGroupKeys.joinToString("+")
+            dimensionKey = tagGroupKeys.joinToString("+"),
+            higherIsBetter = metric.higherIsBetter()
         )
     }
 }
@@ -329,7 +331,8 @@ data class MetricByActionStatusRule(
             recordCount = records.size,
             leftGroupSize = left.size,
             rightGroupSize = right.size,
-            eventKey = actionKey
+            eventKey = actionKey,
+            higherIsBetter = metric.higherIsBetter()
         )
     }
 }
@@ -387,7 +390,15 @@ private fun comparisonFinding(
     leftGroupSize: Int,
     rightGroupSize: Int,
     dimensionKey: String? = null,
-    eventKey: String? = null
+    eventKey: String? = null,
+    /**
+     * Direction of "good" for this metric (e.g. true for mood/energy, false for blood pressure).
+     * Null when ambiguous (both dangerousLow and dangerousHigh configured, or neither) — in that
+     * case severity is Neutral rather than guessing, since "higher = risk" is not universally true
+     * and was previously misclassifying findings (e.g. a higher mood average on "negative emotions"
+     * days was being reported as Risk purely because it was numerically higher).
+     */
+    higherIsBetter: Boolean?
 ): List<Finding> {
     val absoluteDifference = abs(rightAverage - leftAverage)
     val percentDifference = if (leftAverage == 0.0) 0.0 else (absoluteDifference / leftAverage) * 100.0
@@ -415,7 +426,11 @@ private fun comparisonFinding(
             titleKey = "finding_comparison",
             messageKey = "msg_comparison",
             basisKey = if (eventKey != null) "basis_comparison" else "basis_tagged_comparison",
-            severity = if (rightAverage > leftAverage) FindingSeverity.Risk else FindingSeverity.Positive,
+            severity = when (higherIsBetter) {
+                true -> if (rightAverage > leftAverage) FindingSeverity.Positive else FindingSeverity.Risk
+                false -> if (rightAverage > leftAverage) FindingSeverity.Risk else FindingSeverity.Positive
+                null -> FindingSeverity.Neutral
+            },
             sourceRuleId = id,
             metricKey = metricKey,
             dimensionKey = dimensionKey,
@@ -470,8 +485,20 @@ private val FindingSeverity.priority: Int
 
 private fun String.tagSeverity(): FindingSeverity {
     return when (this) {
-        "healthy" -> FindingSeverity.Positive
-        "unhealthy", "symptoms" -> FindingSeverity.Risk
+        "healthy", "positive_emotions" -> FindingSeverity.Positive
+        "unhealthy", "symptoms", "negative_emotions" -> FindingSeverity.Risk
         else -> FindingSeverity.Neutral
     }
+}
+
+/**
+ * Direction of "good" inferred from which danger threshold is configured: only dangerousHigh set
+ * (e.g. BP systolic, pulse) means lower is better; only dangerousLow set (e.g. mood, energy) means
+ * higher is better. Both set (a safe middle range, e.g. glucose, BMI) or neither set is ambiguous —
+ * a comparison finding can't claim a direction there, so callers treat null as Neutral.
+ */
+private fun MetricConfig.higherIsBetter(): Boolean? = when {
+    dangerousHigh != null && dangerousLow == null -> false
+    dangerousLow != null && dangerousHigh == null -> true
+    else -> null
 }
