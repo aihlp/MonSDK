@@ -342,91 +342,138 @@ private fun AiAssistantSettings(viewModel: MedViewModel, onOpenAi: (Boolean) -> 
         }
     }
     if (showLocalModelDialog) {
-        AlertDialog(
-            onDismissRequest = { showLocalModelDialog = false },
-            title = { Text(stringResource(R.string.ai_models_title)) },
-            text = {
-                val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.72f).coerceAtMost(520.dp)
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = maxDialogHeight),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item {
-                        Text(stringResource(R.string.ai_models_intro))
-                        Text(stringResource(R.string.ai_hf_no_key), style = MaterialTheme.typography.bodySmall)
-                        downloadStatus?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    itemsIndexed(visibleModels) { index, model ->
-                        Surface(
-                            tonalElevation = if (index == 0) 2.dp else 0.dp,
-                            shape = MaterialTheme.shapes.small,
-                            border = ButtonDefaults.outlinedButtonBorder
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(model.displayName, style = MaterialTheme.typography.titleSmall)
-                                        Text(stringResource(R.string.ai_model_specs, model.quantization, model.sizeMb, model.minRamGb, model.recommendedRamGb))
-                                    }
-                                    Text(
-                                        model.status.lowercase(),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Text(model.repo, style = MaterialTheme.typography.bodySmall)
-                                if (model.recommendedRamGb >= 4) {
-                                    Text(stringResource(R.string.ai_low_ram_warning), color = MaterialTheme.colorScheme.error)
-                                }
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        enabled = model.status != "READY",
-                                        onClick = { viewModel.requestModelDownload(model.id) }
-                                    ) {
-                                        Text(
-                                            when (model.status) {
-                                                "DOWNLOADING" -> stringResource(R.string.ai_retry)
-                                                "READY" -> stringResource(R.string.ai_downloaded)
-                                                "ERROR" -> stringResource(R.string.ai_retry)
-                                                else -> stringResource(R.string.ai_download)
-                                            }
-                                        )
-                                    }
-                                    FilledTonalButton(
-                                        enabled = model.status == "READY" && model.localPath != null,
-                                        onClick = {
-                                            viewModel.setAiMode(AiSettingsContract.MODE_LOCAL_MODEL)
-                                            showLocalModelDialog = false
-                                        }
-                                    ) { Text(stringResource(R.string.ai_use_model)) }
-                                }
-                            }
-                        }
-                    }
-                }
+        ModelPickerSheet(
+            visibleModels = visibleModels,
+            downloadStatus = downloadStatus,
+            onDownload = { viewModel.requestModelDownload(it) },
+            onUseModel = {
+                viewModel.setAiMode(AiSettingsContract.MODE_LOCAL_MODEL)
+                showLocalModelDialog = false
             },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = { showLocalModelDialog = false }
-                ) { Text(stringResource(R.string.close), maxLines = 2, overflow = TextOverflow.Clip) }
+            onStayBasic = {
+                viewModel.setAiMode(AiSettingsContract.MODE_BASIC)
+                showLocalModelDialog = false
             },
-            dismissButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                    viewModel.setAiMode(AiSettingsContract.MODE_BASIC)
-                    showLocalModelDialog = false
-                }) {
-                    Text(stringResource(R.string.ai_stay_basic), maxLines = 2, overflow = TextOverflow.Clip)
+            onDismiss = { showLocalModelDialog = false }
+        )
+    }
+}
+
+// A narrow centered AlertDialog forces long model names/specs to wrap almost vertically at large
+// font scale (confirmed: near-unreadable on this app's elderly-user target at font_scale 1.3+),
+// and gives no visible affordance that the model list scrolls. A full-width ModalBottomSheet with
+// its drag handle fixes both: full device width for text, and the handle + natural sheet height
+// make "there's more below" obvious without a separate scroll indicator.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModelPickerSheet(
+    visibleModels: List<com.medmonitoring.core.storage.entity.AiModelEntity>,
+    downloadStatus: String?,
+    onDownload: (String) -> Unit,
+    onUseModel: () -> Unit,
+    onStayBasic: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp.dp * 0.85f))
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+        ) {
+            Text(
+                stringResource(R.string.ai_models_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                stringResource(R.string.ai_models_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            downloadStatus?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            visibleModels.forEach { model -> ModelCard(model, onDownload, onUseModel) }
+            TextButton(
+                onClick = onStayBasic,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) { Text(stringResource(R.string.ai_stay_basic)) }
+        }
+    }
+}
+
+@Composable
+private fun ModelCard(
+    model: com.medmonitoring.core.storage.entity.AiModelEntity,
+    onDownload: (String) -> Unit,
+    onUseModel: () -> Unit
+) {
+    val (badgeLabel, badgeColor) = when (model.status) {
+        "DOWNLOADING" -> stringResource(R.string.ai_status_downloading_badge) to MaterialTheme.colorScheme.primary
+        "READY" -> stringResource(R.string.ai_status_ready_badge) to Color(0xFF15803D)
+        "ERROR" -> stringResource(R.string.ai_status_error_badge) to MaterialTheme.colorScheme.error
+        else -> stringResource(R.string.ai_status_available) to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = badgeColor.copy(alpha = 0.05f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, badgeColor.copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(model.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.ai_model_specs, model.sizeMb, model.minRamGb, model.recommendedRamGb),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(color = badgeColor.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
+                    Text(
+                        badgeLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = badgeColor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
                 }
             }
-        )
+            if (model.recommendedRamGb >= 4 && model.status != "READY") {
+                Text(
+                    stringResource(R.string.ai_low_ram_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            when (model.status) {
+                "READY" -> Button(
+                    onClick = onUseModel,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(stringResource(R.string.ai_use_model)) }
+                "DOWNLOADING" -> Button(
+                    enabled = false,
+                    onClick = {},
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(stringResource(R.string.ai_downloading)) }
+                "ERROR" -> Button(
+                    onClick = { onDownload(model.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(stringResource(R.string.ai_retry)) }
+                else -> Button(
+                    onClick = { onDownload(model.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(stringResource(R.string.ai_download)) }
+            }
+        }
     }
 }
 
