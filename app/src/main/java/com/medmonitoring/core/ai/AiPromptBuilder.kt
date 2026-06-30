@@ -29,6 +29,7 @@ class AiPromptBuilder @Inject constructor() {
         checklist: List<AiGoalChecklistItem> = emptyList(),
         goals: List<GoalEntity> = emptyList(),
         model: AiModelSpec,
+        modelPath: String,
         locale: Locale = Locale.getDefault()
     ): AiGenerationRequest {
         return buildRequest(
@@ -42,6 +43,7 @@ class AiPromptBuilder @Inject constructor() {
             goals = goals,
             question = null,
             model = model,
+            modelPath = modelPath,
             locale = locale
         )
     }
@@ -56,6 +58,7 @@ class AiPromptBuilder @Inject constructor() {
         checklist: List<AiGoalChecklistItem> = emptyList(),
         goals: List<GoalEntity> = emptyList(),
         model: AiModelSpec,
+        modelPath: String,
         locale: Locale = Locale.getDefault()
     ): AiGenerationRequest {
         return buildRequest(
@@ -69,6 +72,7 @@ class AiPromptBuilder @Inject constructor() {
             goals = goals,
             question = question,
             model = model,
+            modelPath = modelPath,
             locale = locale
         )
     }
@@ -92,6 +96,7 @@ class AiPromptBuilder @Inject constructor() {
             checklist = checklist,
             goals = goals,
             model = AiModelRegistry.recommendedModels.first(),
+            modelPath = "",
             locale = locale
         ).prompt
     }
@@ -107,6 +112,7 @@ class AiPromptBuilder @Inject constructor() {
         goals: List<GoalEntity>,
         question: String?,
         model: AiModelSpec,
+        modelPath: String,
         locale: Locale
     ): AiGenerationRequest {
         val context = buildPromptContext(
@@ -123,6 +129,7 @@ class AiPromptBuilder @Inject constructor() {
         )
         return AiGenerationRequest(
             model = model,
+            modelPath = modelPath,
             grammar = grammarFor(task, analytics),
             maxTokens = task.maxTokens,
             prompt = renderPrompt(task, program, context, goals, locale)

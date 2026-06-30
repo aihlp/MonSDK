@@ -98,6 +98,7 @@ class AiAnalysisUseCase @Inject constructor(
             checklist = currentChecklist,
             goals = goals,
             model = spec,
+            modelPath = readyModel.localPath!!,
             locale = stringProvider.currentLocale()
         )
         Log.i(
@@ -165,6 +166,7 @@ class AiAnalysisUseCase @Inject constructor(
             checklist = currentChecklist,
             goals = goals,
             model = spec,
+            modelPath = readyModel.localPath!!,
             locale = stringProvider.currentLocale()
         )
         Log.i(

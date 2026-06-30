@@ -17,6 +17,16 @@ interface AiEngine {
 data class AiGenerationRequest(
     val prompt: String,
     val model: AiModelSpec,
+    /**
+     * The exact on-disk path the model registry already verified as READY
+     * (AiModelEntity.localPath, set by AiModelFileStore after a checksum-verified download).
+     * Generation must use this path verbatim rather than recomputing it via
+     * AiModelStorage.resolveDir() — recomputing is what caused "GGUF file is missing"
+     * crashes when the resolved directory changed between registration and generation
+     * (e.g. a storage-permission grant changing which directory resolveDir() returns)
+     * even though the file never moved.
+     */
+    val modelPath: String,
     val grammar: String,
     val maxTokens: Int = 36,
     val temperature: Float = 0.1f,
@@ -33,8 +43,7 @@ class LlamaCppAiEngine @Inject constructor(
         }
         val spec = request.model
         try {
-            val modelsDir = AiModelStorage.resolveDir(context)
-            val modelFile = File(modelsDir, spec.filename)
+            val modelFile = File(request.modelPath)
             require(modelFile.exists()) { "GGUF file is missing: ${modelFile.absolutePath}" }
             Log.i(
                 "AiRuntime",
