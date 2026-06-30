@@ -91,6 +91,7 @@ import com.medmonitoring.app.ui.localizedResource
 import com.medmonitoring.core.ai.AiGoalStatus
 import com.medmonitoring.core.ai.AiMenuAction
 import com.medmonitoring.core.ai.AiSliderItem
+import com.medmonitoring.core.domain.model.AiScenarioConfig
 import com.medmonitoring.core.domain.model.ReminderTypeDefinition
 import com.medmonitoring.core.domain.model.SeverityLevel
 import com.medmonitoring.core.reminders.scheduleAlarm
@@ -234,6 +235,8 @@ fun AiInsightsScreen(viewModel: MedViewModel) {
                     onInputChange = { input = it },
                     onSend = { send() },
                     onMenuAction = viewModel::requestAiMenuAction,
+                    scenarios = viewModel.program.aiQuickScenarios,
+                    onScenario = { viewModel.onSendAiMessage(it.question) },
                     enabled = !aiChatBusy,
                     panelColor = panelColor,
                     inputColor = userInputColor,
@@ -348,6 +351,8 @@ private fun ChatInputPanel(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onMenuAction: (String) -> Unit,
+    scenarios: List<AiScenarioConfig>,
+    onScenario: (AiScenarioConfig) -> Unit,
     enabled: Boolean,
     panelColor: androidx.compose.ui.graphics.Color,
     inputColor: androidx.compose.ui.graphics.Color,
@@ -431,6 +436,9 @@ private fun ChatInputPanel(
                         item { ChatCommandButton(enabled, stringResource(R.string.ai_menu_set_reminder_short)) { onMenuAction(AiMenuAction.SET_REMINDER) } }
                         item { ChatCommandButton(enabled, stringResource(R.string.ai_menu_recommend_goal_short)) { onMenuAction(AiMenuAction.RECOMMEND_GOAL) } }
                         item { ChatCommandButton(enabled, stringResource(R.string.ai_menu_clear_history_short)) { onMenuAction(AiMenuAction.CLEAR_HISTORY) } }
+                        items(scenarios) { scenario ->
+                            ChatCommandButton(enabled, localizedResource(scenario.labelKey, scenario.label)) { onScenario(scenario) }
+                        }
                     }
                 }
             }

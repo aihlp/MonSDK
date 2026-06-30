@@ -506,6 +506,20 @@ object BloodPressureDefinitions {
             AiOnboardingQuestionConfig("tracked_triggers", "Which factors — stress, salt, alcohol, sleep, activity — most affect your blood pressure?", "ai_question_bp_triggers", contextKey = "trackedTriggers"),
             AiOnboardingQuestionConfig("limitations", "Any health conditions or clinician instructions the assistant should respect?", "ai_question_bp_limitations", contextKey = "limitations")
         ),
+        aiQuickScenarios = listOf(
+            AiScenarioConfig(
+                id = "ask_doctor",
+                label = "Ask my doctor",
+                labelKey = "ai_scenario_bp_ask_doctor",
+                question = "Based on my recent blood pressure and pulse readings, what questions should I ask my doctor at my next visit?"
+            ),
+            AiScenarioConfig(
+                id = "offer_exercise",
+                label = "Suggest an exercise",
+                labelKey = "ai_scenario_bp_offer_exercise",
+                question = "Suggest one safe, light exercise or activity that fits my recent blood pressure readings."
+            )
+        ),
         aiPromptRoles = AiPromptRoleConfig(
             periodAnalysisRole = "You are a blood pressure monitoring data analyst.",
             chatRole = "You are a calm health assistant with blood pressure, pulse, medication, and context-tag data."

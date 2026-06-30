@@ -456,6 +456,20 @@ object DiabetesDefinitions {
             AiOnboardingQuestionConfig("food_activity_triggers", "Which food, alcohol, stress, sleep, or activity triggers do you want to track?", "ai_question_diabetes_triggers", contextKey = "trackedTriggers"),
             AiOnboardingQuestionConfig("limitations", "Are there safety limits or clinician instructions the assistant should respect?", "ai_question_diabetes_limitations", contextKey = "limitations")
         ),
+        aiQuickScenarios = listOf(
+            AiScenarioConfig(
+                id = "ask_doctor",
+                label = "Ask my doctor",
+                labelKey = "ai_scenario_diabetes_ask_doctor",
+                question = "Based on my recent glucose readings, what questions should I ask my doctor at my next visit?"
+            ),
+            AiScenarioConfig(
+                id = "offer_meal",
+                label = "Suggest a meal",
+                labelKey = "ai_scenario_diabetes_offer_meal",
+                question = "Suggest one meal or snack idea that fits my recent glucose readings and treatment plan."
+            )
+        ),
         premiumConfig = PremiumConfig("glucose_monthly", "glucose_yearly")
     )
 

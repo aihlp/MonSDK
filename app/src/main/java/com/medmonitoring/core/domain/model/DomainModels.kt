@@ -426,6 +426,20 @@ data class AiOnboardingQuestionConfig(
     val contextKey: String
 )
 
+/**
+ * A program-specific quick-action chat scenario (e.g. "What should I ask my doctor?",
+ * "Suggest a coping exercise"). Rendered as an extra chat command button alongside the
+ * universal AiMenuAction set, and answered via the same local-model question pipeline
+ * as free-typed chat questions. Defined per program — the core only owns the universal
+ * commands (AiMenuAction); domain-specific scenarios belong to the program definition.
+ */
+data class AiScenarioConfig(
+    val id: String,
+    val label: String,
+    val labelKey: String? = null,
+    val question: String
+)
+
 data class SensorRule(
     val sensorId: String,
     val transformType: TransformType,
@@ -490,7 +504,9 @@ data class UniversalProgramDefinition(
     /** Optional program-specific AI system roles; falls back to the default roles when null. */
     val aiPromptRoles: AiPromptRoleConfig? = null,
     /** Optional profile-setup questions captured once and stored as AI patient context. */
-    val aiOnboardingQuestions: List<AiOnboardingQuestionConfig> = emptyList()
+    val aiOnboardingQuestions: List<AiOnboardingQuestionConfig> = emptyList(),
+    /** Program-specific quick-action chat scenarios (e.g. "What to ask my doctor"). */
+    val aiQuickScenarios: List<AiScenarioConfig> = emptyList()
 )
 
 data class ProgramUiDefinition(

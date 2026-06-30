@@ -203,6 +203,20 @@ object MoodDefinitions {
             AiOnboardingQuestionConfig("treatment", "Do you use medication, therapy, supplements, or another routine that affects mood?", "ai_question_mood_treatment", contextKey = "treatmentPlan"),
             AiOnboardingQuestionConfig("triggers", "Which stress, sleep, food, activity, symptoms, or emotion triggers do you want to track?", "ai_question_mood_triggers", contextKey = "trackedTriggers")
         ),
+        aiQuickScenarios = listOf(
+            AiScenarioConfig(
+                id = "offer_exercise",
+                label = "Coping exercise",
+                labelKey = "ai_scenario_mood_offer_exercise",
+                question = "Suggest one short coping or breathing exercise that fits my recent mood and energy levels."
+            ),
+            AiScenarioConfig(
+                id = "ask_doctor",
+                label = "Ask my doctor",
+                labelKey = "ai_scenario_mood_ask_doctor",
+                question = "Based on my recent mood and energy data, what questions should I ask my doctor or therapist at my next visit?"
+            )
+        ),
         premiumConfig = PremiumConfig("mood_monthly", "mood_yearly")
     )
 
