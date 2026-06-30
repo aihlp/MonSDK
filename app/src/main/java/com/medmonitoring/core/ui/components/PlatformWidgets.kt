@@ -503,14 +503,17 @@ private fun ChartLegendItem(label: String, color: Color, shape: LegendShape, lin
     }
 }
 
-// Badge padding/text scale with the line's stroke width so the value marker reads as "the same
-// thickness as the line", not an unrelated fixed-size pill stuck on top of it.
+// Badge height (textSize + 2*verticalPadding) is a pure linear function of lineThicknessDp with
+// no fixed offset, so it equals the line thickness exactly at every value instead of converging
+// toward it only at one specific size. (The previous "9 + thickness*0.25" formula had a fixed 9sp
+// base that dominated at small thicknesses and only loosely tracked thickness at large ones —
+// changing the line thickness didn't change the marker by a matching amount.)
 @Composable
 private fun rememberValueBadge(color: Color, lineThicknessDp: Float) = rememberTextComponent(
     color = Color.White,
-    textSize = (9 + lineThicknessDp * 0.25f).sp,
+    textSize = (lineThicknessDp * 0.6f).sp,
     textAlignment = Layout.Alignment.ALIGN_CENTER,
-    padding = insets(horizontal = (lineThicknessDp * 0.4f).dp, vertical = (lineThicknessDp * 0.15f).dp),
+    padding = insets(horizontal = (lineThicknessDp * 0.45f).dp, vertical = (lineThicknessDp * 0.2f).dp),
     background = rememberShapeComponent(
         fill = fill(color),
         shape = CorneredShape.Pill
