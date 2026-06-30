@@ -739,11 +739,28 @@ internal data class UnitContext(
 internal fun Double.formatMetric(decimalPlaces: Int): String =
     if (decimalPlaces <= 0) roundToInt().toString() else String.format(Locale.US, "%.${decimalPlaces}f", this)
 
+/**
+ * Single source of truth for unit display below a wheel/value: selectable chips when the program
+ * configured 2+ unit modes for this metric, otherwise a plain centered unit label. Wheel pickers no
+ * longer print their own static unit text — this is the only place a unit is shown, so the value
+ * never appears twice (once baked into the wheel, once again in a toggle row below it).
+ */
 @Composable
-private fun UnitToggle(metricId: String, units: UnitContext) {
-    val modes = units.configuredUnitModes(metricId)
-    if (modes.size < 2) return
-    val selectedId = units.selectedUnitId(metricId)
+private fun UnitToggle(metric: MetricComponent, units: UnitContext) {
+    val modes = units.configuredUnitModes(metric.id)
+    if (modes.size < 2) {
+        val label = modes.firstOrNull()?.label ?: metric.unit
+        if (label.isBlank()) return
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+            textAlign = TextAlign.Center
+        )
+        return
+    }
+    val selectedId = units.selectedUnitId(metric.id)
     Row(
         Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
@@ -752,7 +769,7 @@ private fun UnitToggle(metricId: String, units: UnitContext) {
             val selected = mode.id == selectedId || (selectedId.isBlank() && index == 0)
             FilterChip(
                 selected = selected,
-                onClick = { units.onSelectUnit(metricId, mode.id) },
+                onClick = { units.onSelectUnit(metric.id, mode.id) },
                 label = { Text(mode.label) }
             )
         }
@@ -776,11 +793,15 @@ internal fun PairedVerticalWheelInputBlock(
         combinedMetricStatus(first.metricStatus(firstValue), second.metricStatus(secondValue))
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-            MetricWheelPicker(first, firstValue, units, { onChange(first.id, it) }, Modifier.weight(1f))
-            MetricWheelPicker(second, secondValue, units, { onChange(second.id, it) }, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                MetricWheelPicker(first, firstValue, units, { onChange(first.id, it) }, Modifier.fillMaxWidth())
+                UnitToggle(first, units)
+            }
+            Column(Modifier.weight(1f)) {
+                MetricWheelPicker(second, secondValue, units, { onChange(second.id, it) }, Modifier.fillMaxWidth())
+                UnitToggle(second, units)
+            }
         }
-        UnitToggle(first.id, units)
-        UnitToggle(second.id, units)
     }
 }
 
@@ -796,7 +817,7 @@ internal fun SingleHorizontalWheelInputBlock(
         ?: metric.inputRange.first.toDouble()
     MeasurementSection(metric.localizedLabel(), metric.metricStatus(metricValue)) {
         HorizontalMetricWheelPicker(metric, metricValue, units, { onChange(metric.id, it) }, Modifier.fillMaxWidth())
-        UnitToggle(metric.id, units)
+        UnitToggle(metric, units)
     }
 }
 
@@ -892,33 +913,88 @@ internal fun ComputedMetricInputBlock(
             HorizontalMetricWheelPicker(
                 source, state.metricValue(source.id), units, { onChange(source.id, it) }, Modifier.fillMaxWidth()
             )
-            UnitToggle(source.id, units)
+            UnitToggle(source, units)
         }
         Spacer(Modifier.height(AppSpacing.sm))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Text(
-                "${computed.localizedLabel()}: ",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                computedValue?.formatMetric(1) ?: "—",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = status.accent()
-            )
-            Text(
-                " ${computed.unit}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        supportingSources.forEach { source ->
-            SupportingMetricRow(source, state.metricValue(source.id), units) { onChange(source.id, it) }
+        if (supportingSources.size == 1) {
+            // Common case (e.g. BMI from weight + height): fold the one supporting source into the
+            // same line as the computed value instead of a separate row, so "with height 187 cm" reads
+            // as a detail of the BMI line rather than a second independent input. The per-source unit
+            // toggle (e.g. cm/in) moves into the edit popup since it's only relevant while editing.
+            val source = supportingSources.single()
+            val sourceCanonical = state.metricValue(source.id) ?: source.defaultValue?.toDouble() ?: source.inputRange.first.toDouble()
+            val sourceDisplay = units.display(source, sourceCanonical)
+            var showEditor by remember { mutableStateOf(false) }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    "${computed.localizedLabel()}: ",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    computedValue?.formatMetric(1) ?: "—",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = status.accent()
+                )
+                Text(
+                    " ${computed.unit}  ·  ${source.localizedLabel()} ${sourceDisplay.valueText} ${sourceDisplay.unit} ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                IconButton(onClick = { showEditor = true }, modifier = Modifier.size(20.dp)) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = source.localizedLabel(),
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (showEditor) {
+                MetricValueEditor(
+                    definition = source,
+                    canonical = sourceCanonical,
+                    units = units,
+                    onDismiss = { showEditor = false },
+                    onConfirm = {
+                        onChange(source.id, it)
+                        showEditor = false
+                    }
+                )
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    "${computed.localizedLabel()}: ",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    computedValue?.formatMetric(1) ?: "—",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = status.accent()
+                )
+                Text(
+                    " ${computed.unit}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            // Multiple supporting sources is an uncommon shape (no current program uses it); fall back
+            // to one row per source rather than guessing how to fold several into a single line.
+            supportingSources.forEach { source ->
+                SupportingMetricRow(source, state.metricValue(source.id), units) { onChange(source.id, it) }
+            }
         }
     }
 }
@@ -953,7 +1029,6 @@ private fun SupportingMetricRow(
             )
         }
     }
-    UnitToggle(metric.id, units)
     if (showEditor) {
         MetricValueEditor(
             definition = metric,
@@ -1060,12 +1135,6 @@ private fun MetricWheelPicker(
             fontWeight = FontWeight.Normal,
             modifier = Modifier.clickable { onChange(down) }
         )
-        Spacer(Modifier.height(9.dp))
-        Text(
-            display.unit,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
     if (showEditor) {
         MetricValueEditor(
@@ -1122,11 +1191,6 @@ private fun HorizontalMetricWheelPicker(
             }
         }
         HorizontalDivider(Modifier.width(96.dp), color = accent.copy(alpha = 0.5f))
-        Text(
-            display.unit,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
     if (showEditor) {
         MetricValueEditor(
@@ -1170,19 +1234,28 @@ private fun MetricValueEditor(
         onDismissRequest = onDismiss,
         title = { Text(definition.localizedLabel()) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { input -> text = input.filter { it.isDigit() || it == '.' || it == ',' } },
-                modifier = Modifier.focusRequester(focusRequester),
-                label = { Text(display.unit) },
-                supportingText = { Text("${lo.formatMetric(display.decimalPlaces)}–${hi.formatMetric(display.decimalPlaces)} ${display.unit}") },
-                isError = text.isNotEmpty() && !valid,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (display.decimalPlaces > 0) KeyboardType.Decimal else KeyboardType.Number
-                ),
-                shape = MaterialTheme.shapes.small,
-                singleLine = true
-            )
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { input -> text = input.filter { it.isDigit() || it == '.' || it == ',' } },
+                    modifier = Modifier.focusRequester(focusRequester),
+                    label = { Text(display.unit) },
+                    supportingText = { Text("${lo.formatMetric(display.decimalPlaces)}–${hi.formatMetric(display.decimalPlaces)} ${display.unit}") },
+                    isError = text.isNotEmpty() && !valid,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (display.decimalPlaces > 0) KeyboardType.Decimal else KeyboardType.Number
+                    ),
+                    shape = MaterialTheme.shapes.small,
+                    singleLine = true
+                )
+                // Unit switching (e.g. cm/in) lives here rather than as a persistent row outside the
+                // editor — it's only relevant while entering a value, not while just reading it. The
+                // text field's own label already shows the unit for single-unit metrics, so only
+                // render the chip row when there's an actual choice to make.
+                if (units.configuredUnitModes(definition.id).size >= 2) {
+                    UnitToggle(definition, units)
+                }
+            }
         },
         confirmButton = {
             TextButton(
