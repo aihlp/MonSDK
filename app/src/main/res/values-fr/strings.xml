@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" ?>
 <resources>
     <string name="settings">Parametres</string>
     <string name="tab_record">SAISIE</string>
@@ -75,7 +75,6 @@
     <string name="ai_fallback_recommendation_risk">Ajoutez du contexte au prochain enregistrement et discutez des valeurs préoccupantes répétées avec un médecin.</string>
     <string name="ai_fallback_recommendation_normal">Continuez le plan de suivi actuel et ajoutez du contexte au prochain enregistrement.</string>
     <string name="ai_fallback_goal_title">Ajouter du contexte au prochain enregistrement</string>
-
     <string name="ai_onboarding_intro">Je peux examiner vos enregistrements, trouver des facteurs récurrents et transformer une recommandation utile en un court objectif quotidien. Pour des conseils plus personnels, vous pouvez compléter une configuration rapide.</string>
     <string name="ai_onboarding_start_question">Commençons la configuration. Quel est votre objectif principal ? Par exemple : suivre plus régulièrement, comprendre les motifs récurrents ou construire une routine plus saine.</string>
     <string name="ai_status_local_enabled">Le mode modèle local est activé. L\'analyse avancée peut prendre jusqu\'à 20 minutes.</string>
@@ -92,16 +91,14 @@
     <string name="ai_status_analysis_stopped">L\'analyse IA s\'est arrêtée avant d\'être terminée. L\'analyse de base reste disponible.</string>
     <string name="ai_status_collecting_data">Collecte de données pour l\'analyse.</string>
     <string name="ai_status_analysis_ready">L\'analyse est prête.</string>
-
     <string name="ai_checklist_edit_prompt">Modifiez les objectifs ci-dessous. Utilisez la case à cocher lorsqu\'un objectif est atteint, ou l\'icône de la corbeille pour le supprimer.</string>
     <string name="ai_checklist_marked_done">Marqué comme fait. %1$s</string>
-    <string name="ai_checklist_added_goal">Objectif ajouté : \"%1$s\". %2$s</string>
+    <string name="ai_checklist_added_goal">Objectif ajouté : \&quot;%1$s\&quot;. %2$s</string>
     <string name="ai_checklist_progress">%1$d sur %2$d objectifs terminés aujourd\'hui</string>
     <string name="ai_goal_new">Nouvel objectif</string>
     <string name="ai_goal_added_from_chat">Ajouté depuis le chat IA</string>
     <string name="ai_goal_insufficient_data_title">Ajoutez un enregistrement de plus aujourd\'hui</string>
     <string name="ai_goal_insufficient_data_desc">L\'analyse de base nécessite plus d\'enregistrements avant de pouvoir comparer les motifs de manière fiable.</string>
-
     <string name="ai_menu_basic_analysis">Lancer l\'analyse de base ? Je recalculerai les analyses locales et montrerai les nouveaux constats.</string>
     <string name="ai_menu_ai_analysis">Lancer l\'analyse IA ? Je demanderai au modèle local une recommandation contextuelle.</string>
     <string name="ai_menu_configure_ai">Commencer la configuration IA ? Je poserai quelques questions pour personnaliser les recommandations.</string>
@@ -109,7 +106,6 @@
     <string name="ai_menu_recommend_goal">Recommander un nouvel objectif ? Je chercherai un objectif utile qui n\'est pas déjà en attente ou actif.</string>
     <string name="ai_menu_clear_history">Effacer l\'historique IA et le contexte ? Cela supprime les messages du chat, les faits de personnalisation, les rapports IA et les objectifs.</string>
     <string name="ai_menu_generic_start">Démarrer cette action ?</string>
-
     <string name="ai_question_main_goal">Quel est votre objectif principal ?</string>
     <string name="ai_question_age">Entrez votre âge.</string>
     <string name="ai_question_gender">Entrez votre genre.</string>
@@ -118,29 +114,23 @@
     <string name="ai_question_treatment">Suivez-vous un traitement, une routine, un médicament ou une intervention ?</string>
     <string name="ai_question_tracking_time">Quand enregistrez-vous habituellement vos données : matin, soir, après des événements ou irrégulièrement ?</string>
     <string name="ai_question_triggers">Souhaitez-vous suivre les influences possibles telles que le stress, l\'alimentation, le sommeil, l\'activité, les symptômes ou les changements de routine ?</string>
-
     <string name="ai_default_motivation">Un petit pas compte aujourd\'hui.</string>
     <string name="ai_default_focus">Collectez suffisamment de données pour la première analyse.</string>
     <string name="ai_initial_motivation">Un enregistrement précis suffit aujourd\'hui</string>
     <string name="ai_initial_focus">Ajoutez 3 à 5 enregistrements pour la première analyse</string>
-
     <string name="ai_basic_summary_format">L\'analyse de base a recalculé %1$d enregistrements au niveau %2$s. %3$s Constats de risque : %4$d. Constats positifs : %5$d. Métriques : %6$s.</string>
     <string name="ai_no_stable_findings_yet">Pas encore de constats stables.</string>
     <string name="ai_new_findings_discovered">%1$d nouveau(x) constat(s)%2$s découvert(s).</string>
     <string name="ai_no_new_findings">Aucun nouveau constat depuis l\'analyse de base précédente.</string>
     <string name="ai_no_stable_dashboard_metrics">pas encore de métriques stables sur le tableau de bord</string>
-
     <string name="ai_finding_prefix_new">Nouveau constat</string>
     <string name="ai_finding_prefix_current">Constat actuel</string>
-
     <string name="ai_reminder_label">Rappel</string>
     <string name="ai_reminder_take_medication">Prendre le médicament : %1$s</string>
     <string name="ai_reminder_record_value">Enregistrer la valeur : %1$s</string>
     <string name="ai_reminder_add_record">Ajouter un enregistrement : %1$s</string>
     <string name="ai_reminder_add_diary">Ajouter une note au journal : %1$s</string>
     <string name="ai_reminder_scheduled_desc">Rappel programmé : %1$s</string>
-
-    <!-- Adherence logic -->
     <string name="ai_rec_review_pattern">Examiner le motif de %1$s</string>
     <string name="ai_rec_continue">Continuer %1$s</string>
     <string name="ai_rec_watch_today">Surveillez %1$s aujourd\'hui</string>
@@ -151,11 +141,9 @@
     <string name="ai_rec_compare">Comparer %1$s avec %2$s</string>
     <string name="ai_rec_recheck">Revérifier %1$s aujourd\'hui</string>
     <string name="ai_rec_keep_helpful">Gardez le motif utile</string>
-
     <string name="ai_routine">routine</string>
     <string name="ai_tracked_value">valeur suivie</string>
     <string name="ai_today_context">contexte d\'aujourd\'hui</string>
-
     <string name="finding_positive">Positif</string>
     <string name="level_none">Aucun</string>
     <string name="level_basic">De base</string>
@@ -310,10 +298,10 @@
     <string name="ai_models_title">Modèles GGUF locaux</string>
     <string name="ai_models_intro">Choisissez un modèle. Qwen2.5 0.5B est l\'option de debug pour le premier téléchargement → chargement → vérification JSON.</string>
     <string name="ai_hf_no_key">Les modèles Qwen publics n\'ont pas besoin de clé API Hugging Face.</string>
-    <string name="ai_model_specs">%1$s · %2$d Mo · RAM %3$d-%4$d Go</string>
+    <string name="ai_model_specs">%1$d Mo · RAM %2$d-%3$d Go</string>
     <string name="ai_low_ram_warning">Sur les appareils moins puissants, ce modèle peut générer lentement ou manquer de mémoire.</string>
     <string name="ai_download">Télécharger</string>
-    <string name="ai_downloading">Téléchargement&#8230;</string>
+    <string name="ai_downloading">Téléchargement…</string>
     <string name="ai_downloaded">Téléchargé</string>
     <string name="ai_retry">Réessayer</string>
     <string name="ai_use_model">Utiliser</string>
@@ -337,7 +325,7 @@
     <string name="ai_menu_recommend_goal_short">Recommander objectif</string>
     <string name="ai_menu_clear_history_short">Effacer historique</string>
     <string name="ai_no_data_title">Pas assez de données</string>
-    <string name="ai_no_data_body">Ajoutez 3&#8211;5 mesures pour la première analyse</string>
+    <string name="ai_no_data_body">Ajoutez 3–5 mesures pour la première analyse</string>
     <string name="ai_today_focus_title">Focus du jour</string>
     <string name="ai_today_focus_body">Commencez par une mesure précise</string>
     <string name="ai_main_focus_title">Focus principal</string>
@@ -363,5 +351,110 @@
     <string name="ai_rec_desc_risk">Action recommandée : %1$s. Pourquoi : %2$s</string>
     <string name="ai_rec_desc_positive">Action recommandée : %1$s. Continuez ainsi car : %2$s</string>
     <string name="ai_rec_desc_neutral">Action recommandée : %1$s. Cela rendra les analyses futures plus fiables : %2$s</string>
+    <string name="ai_assistant_section">Assistant IA</string>
+    <string name="ai_question_cycle_tracking">Le contexte du cycle doit-il être suivi lorsqu\'il est disponible ?</string>
+    <string name="ai_question_diabetes_limitations">Existe-t-il des limites de sécurité ou des instructions cliniques que l\'assistant doit respecter ?</string>
+    <string name="ai_question_diabetes_main_goal">Quel est votre objectif principal de contrôle du glucose ?</string>
+    <string name="ai_question_diabetes_measurement_schedule">Quand mesurez-vous habituellement le glucose : à jeun, avant les repas, après les repas, au coucher ou en cas de symptômes ?</string>
+    <string name="ai_question_diabetes_symptoms">À quels symptômes de glycémie basse ou élevée l\'assistant doit-il prêter une attention particulière ?</string>
+    <string name="ai_question_diabetes_treatment">Quel plan de traitement, insuline ou médicament contre le diabète utilisez-vous ?</string>
+    <string name="ai_question_diabetes_triggers">Quels déclencheurs liés à l\'alimentation, à l\'alcool, au stress, au sommeil ou à l\'activité souhaitez-vous suivre ?</string>
+    <string name="ai_question_mood_limitations">Des problèmes de santé ou des instructions cliniques que l\'assistant doit respecter ?</string>
+    <string name="ai_question_mood_main_goal">Quel est votre objectif principal de suivi de l\'humeur ?</string>
+    <string name="ai_question_mood_treatment">Utilisez-vous des médicaments, une thérapie, des compléments ou une autre routine qui affecte l\'humeur ?</string>
+    <string name="ai_question_mood_triggers">Quels déclencheurs liés au stress, au sommeil, à l\'alimentation, à l\'activité, aux symptômes ou aux émotions souhaitez-vous suivre ?</string>
+    <string name="ai_rec_desc_symptom_risk">Action recommandée : %1$s et envisagez de contacter un médecin si cela se répète, s\'aggrave ou apparaît avec des lectures dangereuses. Pourquoi : %2$s</string>
+    <string name="ai_status_available">Non téléchargé</string>
+    <string name="ai_status_downloading_badge">Téléchargement</string>
+    <string name="ai_status_error_badge">Échec</string>
+    <string name="ai_status_ready_badge">Prêt</string>
+    <string name="apply_promo">Appliquer la promo</string>
+    <string name="dashboard_avg_bmi">IMC moyen</string>
+    <string name="dashboard_avg_energy">Énergie moyenne</string>
+    <string name="dashboard_avg_mood">Humeur moyenne</string>
+    <string name="dashboard_avg_weight">Poids moyen</string>
+    <string name="data_section">Données</string>
+    <string name="developer_promo_code">Code promo développeur</string>
+    <string name="graph_empty_mood_action">Ajouter un pointage</string>
+    <string name="graph_empty_mood_instruction_1">Déplacez chaque curseur de 1 à 10.</string>
+    <string name="graph_empty_mood_instruction_2">Ajoutez des étiquettes de facteurs utiles, nuisibles, émotions, symptômes ou médicaments.</string>
+    <string name="graph_empty_mood_message">Ajoutez l\'humeur, l\'énergie, les émotions, les symptômes et le contexte pour révéler des tendances.</string>
+    <string name="graph_empty_mood_title">Suivre l\'humeur et l\'énergie</string>
+    <string name="group_negative_emotions">Émotions négatives</string>
+    <string name="group_positive_emotions">Émotions positives</string>
+    <string name="health_connect_optional_context">Contexte optionnel</string>
+    <string name="health_connect_primary_metric">Toujours suivi</string>
+    <string name="health_tracking_section">Suivi de santé</string>
+    <string name="manage">Gérer</string>
+    <string name="medication_monitoring">Surveillance des médicaments</string>
+    <string name="medication_monitoring_summary">Suivez le nom du médicament, la dose et le statut (pris/omis) sur l\'écran de saisie</string>
+    <string name="metric_bmi">IMC</string>
+    <string name="metric_energy">Énergie</string>
+    <string name="metric_height">Taille</string>
+    <string name="metric_mood">Humeur</string>
+    <string name="metric_weight">Poids</string>
+    <string name="mood_check_in">Pointage d\'humeur</string>
+    <string name="premium_access_title">Accès Premium</string>
+    <string name="premium_active_subscription">Abonnement Google Play actif</string>
+    <string name="premium_basic_plan">Plan de base — les fonctionnalités premium restent visibles</string>
+    <string name="premium_extended_promo">Premium étendu jusqu\'au %1$s · promo développeur</string>
+    <string name="premium_monthly_price">2 $ / mois</string>
+    <string name="premium_restore_note">Les abonnements sont restaurés automatiquement pour le compte Google Play actuellement utilisé sur cet appareil.</string>
+    <string name="premium_title">Premium</string>
+    <string name="premium_trial_until">Essai gratuit jusqu\'au %1$s</string>
+    <string name="premium_unlimited_promo">Premium illimité · promo développeur</string>
+    <string name="premium_yearly_price">20 $ / an</string>
+    <string name="program_glucose_name">Surveillance du Glucose</string>
+    <string name="program_mood_name">Surveillance de l\'Humeur</string>
+    <string name="promo_applied_extended">Premium étendu de 3 mois</string>
+    <string name="promo_applied_lifetime">Premium illimité activé</string>
+    <string name="promo_code_label">Code promo</string>
+    <string name="promo_invalid">Code promo invalide</string>
+    <string name="restore_purchase">Restaurer l\'achat Google Play</string>
+    <string name="rule_mood_averages">Moyenne de l\'humeur et de l\'énergie</string>
+    <string name="rule_mood_frequencies">Émotions et facteurs fréquents</string>
+    <string name="sensor_lab_intro">Capteurs optionnels qui peuvent étiqueter automatiquement vos enregistrements avec du contexte (ex: activité, environnement).</string>
+    <string name="sensor_lab_section">Labo capteurs</string>
+    <string name="sensor_no_sensors">Aucun capteur pris en charge n\'est disponible sur cet appareil.</string>
+    <string name="sensor_unavailable">Indisponible sur cet appareil</string>
+    <string name="sensor_waiting_value">En attente d\'une lecture</string>
+    <string name="tag_anger">Colère</string>
+    <string name="tag_antidepressant">Antidépresseur</string>
+    <string name="tag_anxiety">Anxiété</string>
+    <string name="tag_anxiolytic">Anxiolytique</string>
+    <string name="tag_calm">Calme</string>
+    <string name="tag_confidence">Confiance</string>
+    <string name="tag_conflict">Conflit</string>
+    <string name="tag_glp_1">GLP-1</string>
+    <string name="tag_gratitude">Gratitude</string>
+    <string name="tag_guilt">Culpabilité</string>
+    <string name="tag_high_carb">Riche en glucides</string>
+    <string name="tag_hope">Espoir</string>
+    <string name="tag_hormonal_medication">Médicament hormonal</string>
+    <string name="tag_hydration">Hydratation</string>
+    <string name="tag_insomnia">Insomnie</string>
+    <string name="tag_insulin">Insuline</string>
+    <string name="tag_interest">Intérêt</string>
+    <string name="tag_irritability">Irritabilité</string>
+    <string name="tag_joy">Joie</string>
+    <string name="tag_late_meal">Repas tardif</string>
+    <string name="tag_loneliness">Solitude</string>
+    <string name="tag_low_carb">Faible en glucides</string>
+    <string name="tag_meditation">Méditation</string>
+    <string name="tag_metformin">Metformine</string>
+    <string name="tag_overwork">Surmenage</string>
+    <string name="tag_pain_reliever">Analgésique</string>
+    <string name="tag_panic_symptoms">Symptômes de panique</string>
+    <string name="tag_regular_meal">Repas régulier</string>
+    <string name="tag_sadness">Tristesse</string>
+    <string name="tag_sglt2">SGLT2</string>
+    <string name="tag_sleep_aid">Aide au sommeil</string>
+    <string name="tag_social_support">Soutien social</string>
+    <string name="tag_steroid">Stéroïde</string>
+    <string name="tag_stress">Stress</string>
+    <string name="tag_sulfonylurea">Sulfonylurée</string>
+    <string name="tag_sunlight">Lumière du soleil</string>
+    <string name="tag_sweets">Sucreries</string>
+    <string name="tag_tension">Tension</string>
+    <string name="upgrade">Mettre à niveau</string>
 </resources>
-
