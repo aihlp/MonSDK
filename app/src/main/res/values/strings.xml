@@ -2,12 +2,12 @@
 <resources>
     <string name="edit_record">Edit record</string>
     <string name="duplicate">Duplicate</string>
-    <string name="app_name">Monitoring Template</string>
     <string name="program_blood_pressure_name">Blood Pressure Analytics</string>
     <string name="settings">Settings</string>
     <string name="medication_monitoring">Medication monitoring</string>
     <string name="medication_monitoring_summary">Track medication name, dose, and taken/missed status on the record screen</string>
     <string name="health_tracking_section">Health tracking</string>
+    <string name="sensor_lab_section">Sensor lab</string>
     <string name="premium_title">Premium</string>
     <string name="premium_trial_until">Free trial until %1$s</string>
     <string name="premium_basic_plan">Basic plan — premium features stay visible</string>
@@ -29,6 +29,12 @@
     <string name="promo_invalid">Invalid promo code</string>
     <string name="ai_assistant_section">AI assistant</string>
     <string name="data_section">Data</string>
+    <string name="sensor_lab_intro">Optional sensors that can auto-tag your records with context (e.g. activity, environment).</string>
+    <string name="sensor_no_sensors">No supported sensors are available on this device.</string>
+    <string name="sensor_unavailable">Not available on this device</string>
+    <string name="sensor_waiting_value">Waiting for a reading</string>
+    <string name="health_connect_primary_metric">Always tracked</string>
+    <string name="health_connect_optional_context">Optional context</string>
     <string name="tab_record">RECORD</string>
     <string name="tab_statistics">STATISTICS</string>
     <string name="record_saved">Record saved</string>
@@ -436,6 +442,7 @@
     <string name="ai_question_diabetes_limitations">Are there safety limits or clinician instructions the assistant should respect?</string>
     <string name="ai_rec_desc_symptom_risk">Recommended action: %1$s and consider contacting a clinician if it repeats, worsens, or appears with unsafe readings. Why: %2$s</string>
     <string name="program_mood_name">Mood Monitoring</string>
+    <string name="program_glucose_name">Glucose Monitoring</string>
     <string name="metric_mood">Mood</string>
     <string name="metric_energy">Energy</string>
     <string name="graph_empty_mood_title">Track mood and energy</string>

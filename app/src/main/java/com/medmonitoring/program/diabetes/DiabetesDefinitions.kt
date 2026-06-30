@@ -69,6 +69,9 @@ object DiabetesDefinitions {
             TagColorRole.Neutral to SemanticColorConfig("#64748B", "#F8FAFC", "#CBD5E1")
         ),
         components = ComponentStyleConfig(
+            appBar = AppBarStyleConfig(
+                iconResourceName = "ic_app_logo"
+            ),
             saveAction = SaveActionStyleConfig(
                 gradientHex = listOf("#0F766E", "#14B8A6")
             )
@@ -325,7 +328,7 @@ object DiabetesDefinitions {
             minPadding = 2,
             maxPadding = 2,
             visibleRecordCount = 7,
-            lineThicknessDp = 14f,
+            lineThicknessDp = 15f,
             lineCurvature = 1f,
             horizontalPastScroll = true,
             showGrid = true,

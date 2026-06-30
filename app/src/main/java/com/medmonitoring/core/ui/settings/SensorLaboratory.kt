@@ -3,19 +3,20 @@ package com.medmonitoring.core.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.medmonitoring.core.domain.model.SensorRule
+import com.medmonitoring.app.R
 import com.medmonitoring.core.domain.model.UniversalProgramDefinition
 import com.medmonitoring.core.ingestion.SensorRegistry
 import com.medmonitoring.core.ingestion.HealthConnectDataSource
@@ -52,55 +53,38 @@ fun SensorLaboratory(
         }
         pendingHealthConnectType = null
     }
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            "Sensor Laboratory",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
-        if (sensors.isEmpty()) {
-            ListItem(
-                headlineContent = { Text("Hardware sensors") },
-                supportingContent = { Text("No supported context sensors are available on this device.") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (sensors.isNotEmpty() || program.integrations.healthConnectMappings.isNotEmpty()) {
+            Text(
+                stringResource(R.string.sensor_lab_intro),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        sensors.forEach { sensor ->
-            val rules = program.integrations.hardwareSensors
-                .firstOrNull { it.sensorId == sensor.id }?.rules.orEmpty()
-            val config = program.integrations.hardwareSensors.firstOrNull { it.sensorId == sensor.id }
-            ListItem(
-                headlineContent = { Text(sensor.name) },
-                supportingContent = {
-                    Column {
-                        Text(when {
-                            !sensor.available -> "Not available on this device"
-                            sensor.currentValue == null -> "Waiting for value"
+        if (sensors.isEmpty()) {
+            Text(stringResource(R.string.sensor_no_sensors), style = MaterialTheme.typography.bodyMedium)
+        }
+        sensors.forEachIndexed { index, sensor ->
+            if (index > 0) HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(sensor.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        when {
+                            !sensor.available -> stringResource(R.string.sensor_unavailable)
+                            sensor.currentValue == null -> stringResource(R.string.sensor_waiting_value)
                             else -> "%.1f %s".format(sensor.currentValue, sensor.unit).trim()
-                        })
-                        Text(
-                            if (sensor.configured) {
-                                "${config?.contextDomain?.name?.lowercase()?.replace('_', ' ')} context · values become tags"
-                            } else "Unsupported",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                },
-                trailingContent = {
-                    Switch(
-                        checked = sensor.id in collectionSettings.enabledSensorIds,
-                        enabled = sensor.available,
-                        onCheckedChange = { settings.setSensorEnabled(sensor.id, it) }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            )
-            if (rules.isNotEmpty()) {
-                Text(
-                    rules.joinToString("\n", transform = SensorRule::summary),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.bodySmall
+                Switch(
+                    checked = sensor.id in collectionSettings.enabledSensorIds,
+                    enabled = sensor.available,
+                    onCheckedChange = { settings.setSensorEnabled(sensor.id, it) }
                 )
             }
-            HorizontalDivider()
         }
         program.integrations.healthConnectMappings
             .filter { mapping ->
@@ -108,23 +92,22 @@ fun SensorLaboratory(
                     mapping.metricMappings.isNotEmpty() ||
                     mapping.rules.isNotEmpty()
             }
-            .forEach { mapping ->
-            val primary = mapping.role == HealthConnectMappingRole.PRIMARY_METRIC
-            val enabled = primary || mapping.recordType.name in collectionSettings.enabledHealthConnectTypes
-            ListItem(
-                headlineContent = { Text(mapping.recordType.name.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)) },
-                supportingContent = {
-                    Column {
-                        Text(if (primary) "Primary tracked metric" else "Optional Health Connect context")
-                        if (mapping.rules.isNotEmpty()) {
-                            Text(
-                                mapping.rules.joinToString("\n", transform = SensorRule::summary),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+            .forEachIndexed { index, mapping ->
+                if (index > 0 || sensors.isNotEmpty()) HorizontalDivider()
+                val primary = mapping.role == HealthConnectMappingRole.PRIMARY_METRIC
+                val enabled = primary || mapping.recordType.name in collectionSettings.enabledHealthConnectTypes
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            mapping.recordType.name.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            if (primary) stringResource(R.string.health_connect_primary_metric) else stringResource(R.string.health_connect_optional_context),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                },
-                trailingContent = {
                     Switch(
                         checked = enabled,
                         enabled = !primary && healthConnectDataSource.isAvailable(),
@@ -140,21 +123,6 @@ fun SensorLaboratory(
                         }
                     )
                 }
-            )
-        }
+            }
     }
 }
-
-private fun SensorRule.summary(): String = when {
-    targetTag != null && threshold != null ->
-        "${operator.symbol} ${threshold.toInt()} → $targetTag"
-    targetMetricId != null -> "Metric: $targetMetricId"
-    else -> transformType.name
-}
-
-private val com.medmonitoring.core.domain.model.ComparisonOperator.symbol: String
-    get() = when (this) {
-        com.medmonitoring.core.domain.model.ComparisonOperator.GREATER_THAN -> ">"
-        com.medmonitoring.core.domain.model.ComparisonOperator.LESS_THAN -> "<"
-        com.medmonitoring.core.domain.model.ComparisonOperator.EQUALS -> "="
-    }

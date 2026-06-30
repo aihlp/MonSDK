@@ -2,12 +2,12 @@
 <resources>
     <string name="edit_record">Редактировать запись</string>
     <string name="duplicate">Дублировать</string>
-    <string name="app_name">Артериальное давление</string>
     <string name="program_blood_pressure_name">Аналитика артериального давления</string>
     <string name="settings">Настройки</string>
     <string name="medication_monitoring">Контроль приёма лекарств</string>
     <string name="medication_monitoring_summary">Отслеживать название, дозу и статус приёма (принято/пропущено) на экране записи</string>
     <string name="health_tracking_section">Здоровье</string>
+    <string name="sensor_lab_section">Датчики</string>
     <string name="premium_title">Премиум</string>
     <string name="premium_trial_until">Бесплатный период до %1$s</string>
     <string name="premium_basic_plan">Базовый план — премиум-функции остаются видимыми</string>
@@ -29,6 +29,12 @@
     <string name="promo_invalid">Неверный промокод</string>
     <string name="ai_assistant_section">ИИ-помощник</string>
     <string name="data_section">Данные</string>
+    <string name="sensor_lab_intro">Дополнительные датчики, которые могут автоматически отмечать ваши записи контекстом (активность, окружение).</string>
+    <string name="sensor_no_sensors">На этом устройстве нет поддерживаемых датчиков.</string>
+    <string name="sensor_unavailable">Недоступно на этом устройстве</string>
+    <string name="sensor_waiting_value">Ожидание показаний</string>
+    <string name="health_connect_primary_metric">Отслеживается всегда</string>
+    <string name="health_connect_optional_context">Дополнительный контекст</string>
     <string name="tab_record">ЗАПИСЬ</string>
     <string name="tab_statistics">СТАТ.</string>
     <string name="record_saved">Запись сохранена</string>
@@ -436,6 +442,7 @@
     <string name="ai_question_diabetes_limitations">Есть ли ограничения безопасности или указания врача, которые ассистент должен учитывать?</string>
     <string name="ai_rec_desc_symptom_risk">Рекомендованное действие: %1$s и обратитесь к врачу, если симптом повторяется, усиливается или появляется вместе с небезопасными показателями. Почему: %2$s</string>
     <string name="program_mood_name">Мониторинг настроения</string>
+    <string name="program_glucose_name">Мониторинг сахара в крови</string>
     <string name="metric_mood">Настроение</string>
     <string name="metric_energy">Энергия</string>
     <string name="graph_empty_mood_title">Отслеживайте настроение и энергию</string>

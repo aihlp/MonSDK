@@ -71,6 +71,9 @@ object MoodDefinitions {
             TagColorRole.Neutral to SemanticColorConfig("#64748B", "#F8FAFC", "#CBD5E1")
         ),
         components = ComponentStyleConfig(
+            appBar = AppBarStyleConfig(
+                iconResourceName = "ic_app_logo"
+            ),
             saveAction = SaveActionStyleConfig(gradientHex = listOf("#0F766E", "#7C3AED"))
         )
     )
@@ -146,7 +149,7 @@ object MoodDefinitions {
             minPadding = 1,
             maxPadding = 1,
             visibleRecordCount = 7,
-            lineThicknessDp = 14f,
+            lineThicknessDp = 15f,
             lineCurvature = 1f,
             horizontalPastScroll = true,
             showGrid = true,

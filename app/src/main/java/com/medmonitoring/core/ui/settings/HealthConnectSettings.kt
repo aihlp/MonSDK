@@ -2,7 +2,9 @@ package com.medmonitoring.core.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.ListItem
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,8 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.health.connect.client.PermissionController
+import com.medmonitoring.app.R
 import com.medmonitoring.core.ingestion.HealthConnectDataSource
 import com.medmonitoring.core.ingestion.PeriodicSyncWorker
 import com.medmonitoring.core.settings.CollectionSettings
@@ -47,43 +53,45 @@ fun HealthConnectSettings(dataSource: HealthConnectDataSource, settings: Collect
         }
     }
 
-    ListItem(
-        headlineContent = { Text("Health Connect") },
-        supportingContent = {
-            Column {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.health_connect), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                when {
+                    !dataSource.isAvailable() -> stringResource(R.string.health_connect_unavailable)
+                    granted -> stringResource(R.string.health_connect_configured)
+                    else -> stringResource(R.string.health_connect_permission_required)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (dataSource.backgroundReadEnabled && granted && !backgroundGranted) {
                 Text(
-                    when {
-                        !dataSource.isAvailable() -> "Health Connect is not available on this device."
-                        granted -> "Configured health data syncs every hour."
-                        else -> "Permission is required for the configured health data types."
-                    }
-                )
-                if (dataSource.backgroundReadEnabled && granted && !backgroundGranted) {
-                    Text("Background access is not granted; Android may limit scheduled synchronization.")
-                }
-            }
-        },
-        trailingContent = {
-            if (dataSource.isAvailable()) {
-                Switch(
-                    checked = collectionState.automaticCollectionEnabled,
-                    enabled = dataSource.foregroundPermissions.isNotEmpty(),
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            if (granted) {
-                                settings.setAutomaticCollection(true)
-                                PeriodicSyncWorker.schedule(context)
-                            } else {
-                                enableAfterPermission = true
-                                permissionLauncher.launch(dataSource.foregroundPermissions)
-                            }
-                        } else {
-                            settings.setAutomaticCollection(false)
-                            PeriodicSyncWorker.cancel(context)
-                        }
-                    }
+                    stringResource(R.string.health_connect_background_limited),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-    )
+        if (dataSource.isAvailable()) {
+            Switch(
+                checked = collectionState.automaticCollectionEnabled,
+                enabled = dataSource.foregroundPermissions.isNotEmpty(),
+                onCheckedChange = { enabled ->
+                    if (enabled) {
+                        if (granted) {
+                            settings.setAutomaticCollection(true)
+                            PeriodicSyncWorker.schedule(context)
+                        } else {
+                            enableAfterPermission = true
+                            permissionLauncher.launch(dataSource.foregroundPermissions)
+                        }
+                    } else {
+                        settings.setAutomaticCollection(false)
+                        PeriodicSyncWorker.cancel(context)
+                    }
+                }
+            )
+        }
+    }
 }

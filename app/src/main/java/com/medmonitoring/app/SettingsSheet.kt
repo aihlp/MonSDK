@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,11 +54,12 @@ import com.medmonitoring.core.ai.AiModelRegistry
 import com.medmonitoring.core.ai.AiSettingsContract
 
 /** Sections grouped under "Health tracking" — kept visually distinct from Reminders/Data/About
- * since they're all about what gets tracked, not how the app behaves. */
+ * since they're all about what gets tracked, not how the app behaves. Sensor Laboratory is its
+ * own group (raw sensor/threshold detail is a different kind of content from Units/Health Connect
+ * and was making the Health card too dense). */
 private val healthTrackingSectionTypes = setOf(
     SettingsSectionType.UnitsSection,
     SettingsSectionType.HealthConnectSection,
-    SettingsSectionType.SensorLaboratorySection,
     SettingsSectionType.DevicesSection
 )
 
@@ -89,21 +91,13 @@ internal fun SettingsSheet(viewModel: MedViewModel, onDismiss: () -> Unit, onOpe
                 modifier = Modifier.padding(horizontal = LocalProgramVisuals.current.spacing.screenHorizontalDp.dp, vertical = 12.dp)
             )
 
+            // Order: Premium, AI, Reminders, Data, Health, Sensor Lab.
             SettingsGroupCard(Icons.Default.Star, premiumAccent, stringResource(R.string.premium_title)) {
                 PremiumSettings(viewModel)
             }
 
             SettingsGroupCard(Icons.Default.AutoAwesome, aiAccent, stringResource(R.string.ai_assistant_section)) {
                 AiAssistantSettings(viewModel, onOpenAi)
-            }
-
-            SettingsGroupCard(Icons.Default.FavoriteBorder, healthAccent, stringResource(R.string.health_tracking_section)) {
-                MedicationMonitoringToggle(viewModel)
-                val healthSections = sections.filter { it in healthTrackingSectionTypes }
-                healthSections.forEachIndexed { index, section ->
-                    if (index > 0) HorizontalDivider()
-                    SettingsSection(section, viewModel, context, reminders)
-                }
             }
 
             if (SettingsSectionType.RemindersSection in sections) {
@@ -115,6 +109,21 @@ internal fun SettingsSheet(viewModel: MedViewModel, onDismiss: () -> Unit, onOpe
             if (SettingsSectionType.DataExportImportSection in sections) {
                 SettingsGroupCard(Icons.Default.Download, dataAccent, stringResource(R.string.data_section)) {
                     SettingsSection(SettingsSectionType.DataExportImportSection, viewModel, context, reminders)
+                }
+            }
+
+            SettingsGroupCard(Icons.Default.FavoriteBorder, healthAccent, stringResource(R.string.health_tracking_section)) {
+                MedicationMonitoringToggle(viewModel)
+                val healthSections = sections.filter { it in healthTrackingSectionTypes }
+                healthSections.forEachIndexed { index, section ->
+                    if (index > 0) HorizontalDivider()
+                    SettingsSection(section, viewModel, context, reminders)
+                }
+            }
+
+            if (SettingsSectionType.SensorLaboratorySection in sections) {
+                SettingsGroupCard(Icons.Default.Sensors, sensorLabAccent, stringResource(R.string.sensor_lab_section)) {
+                    SettingsSection(SettingsSectionType.SensorLaboratorySection, viewModel, context, reminders)
                 }
             }
 
@@ -135,6 +144,7 @@ private val healthAccent = Color(0xFF0F766E)
 private val remindersAccent = Color(0xFFC2410C)
 private val dataAccent = Color(0xFF1D4ED8)
 private val aboutAccent = Color(0xFF475569)
+private val sensorLabAccent = Color(0xFF0369A1)
 
 @Composable
 private fun SettingsGroupCard(

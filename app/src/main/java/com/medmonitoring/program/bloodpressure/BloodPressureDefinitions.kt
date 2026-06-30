@@ -77,7 +77,7 @@ object BloodPressureDefinitions {
         ),
         components = ComponentStyleConfig(
             appBar = AppBarStyleConfig(
-                iconResourceName = "app_mark"
+                iconResourceName = "ic_app_logo"
             ),
             saveAction = SaveActionStyleConfig(
                 gradientHex = listOf("#1565C0", "#1976D2")
@@ -266,7 +266,7 @@ object BloodPressureDefinitions {
             showLegend = true,
             showTapMarker = true,
             showValueLabels = true,
-            lineThicknessDp = 14f,
+            lineThicknessDp = 15f,
             lineCurvature = 1f,
             eventMarkerSizeDp = 22,
             eventLaneGapDp = 2,
