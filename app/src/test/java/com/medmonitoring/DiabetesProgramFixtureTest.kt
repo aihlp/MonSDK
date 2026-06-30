@@ -218,7 +218,8 @@ class DiabetesProgramFixtureTest {
     @Test
     fun sixDiabetesRecordsWithMedicationEventsProduceAdherenceAndEarlyContextFindings() {
         // Diabetes (insulin/metformin) tracks medication the same way BP does — once real "taken"/
-        // "missed" events exist, the dashboard should surface adherence, same as any other program.
+        // "missed" events exist, both the dashboard tile and the adherence finding card should
+        // appear, same as any other program (AdherenceRule is now registered for Diabetes too).
         val records = (1..6).map { index ->
             UserRecord(
                 id = "six-$index",
@@ -235,7 +236,7 @@ class DiabetesProgramFixtureTest {
         assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_adherence" })
         assertTrue(analytics.dashboardMetrics.any { it.id == "dashboard_missed_medication" })
         assertTrue(analytics.allFindings.any { it.dimensionKey == "unhealthy" })
-        assertTrue(analytics.allFindings.none { it.type == "adherence" })
+        assertTrue(analytics.allFindings.any { it.type == "adherence" })
     }
 
     @Test

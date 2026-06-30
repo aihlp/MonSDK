@@ -107,18 +107,6 @@ class AnalyticsEngine @Inject constructor() {
     }
 }
 
-data class AverageMetricRule(private val metricKey: String) : AnalyticsRule {
-    override val id = "average_$metricKey"
-
-    override fun evaluate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): List<Finding> = emptyList()
-}
-
-data class CountActionStatusRule(private val actionKey: String, private val status: String) : AnalyticsRule {
-    override val id = "count_${actionKey}_$status"
-
-    override fun evaluate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): List<Finding> = emptyList()
-}
-
 data class AdherenceRule(
     private val actionKey: String,
     private val positiveStatus: String,

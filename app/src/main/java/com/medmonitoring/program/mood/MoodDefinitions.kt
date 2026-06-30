@@ -1,8 +1,6 @@
 package com.medmonitoring.program.mood
 
 import com.medmonitoring.core.analytics.AdherenceRule
-import com.medmonitoring.core.analytics.AverageMetricRule
-import com.medmonitoring.core.analytics.CountActionStatusRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagCombinationRule
 import com.medmonitoring.core.analytics.FrequentTagRule
@@ -278,12 +276,10 @@ object MoodDefinitions {
             TagGroupConfig("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
         ),
         rules = listOf(
-            AverageMetricRule("mood"),
-            AverageMetricRule("energy"),
-            CountActionStatusRule(actionKey = "medication", status = "missed"),
             AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
+            // No "highest mood" alert: there's no general clinical threshold for mood being
+            // dangerously high (unlike low mood/energy), so not fabricating one.
             ExtremeValueRule("mood", "lowest"),
-            ExtremeValueRule("mood", "highest"),
             ExtremeValueRule("energy", "lowest"),
             FrequentTagRule("positive_emotions"),
             FrequentTagRule("negative_emotions"),

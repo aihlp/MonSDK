@@ -1,6 +1,6 @@
 package com.medmonitoring.program.diabetes
 
-import com.medmonitoring.core.analytics.AverageMetricRule
+import com.medmonitoring.core.analytics.AdherenceRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagRule
 import com.medmonitoring.core.analytics.MetricByTagCombinationRule
@@ -588,11 +588,11 @@ object DiabetesDefinitions {
             TagGroupConfig("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
         ),
         rules = listOf(
-            AverageMetricRule("glucose"),
-            AverageMetricRule("weight"),
-            AverageMetricRule("bmi"),
+            AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
             ExtremeValueRule("glucose", "highest"),
             ExtremeValueRule("glucose", "lowest"),
+            ExtremeValueRule("bmi", "highest"),
+            ExtremeValueRule("bmi", "lowest"),
             FrequentTagRule("healthy"),
             FrequentTagRule("unhealthy"),
             FrequentTagRule("meal_context"),

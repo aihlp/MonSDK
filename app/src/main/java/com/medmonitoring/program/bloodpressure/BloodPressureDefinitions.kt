@@ -1,8 +1,6 @@
 package com.medmonitoring.program.bloodpressure
 
 import com.medmonitoring.core.analytics.AdherenceRule
-import com.medmonitoring.core.analytics.AverageMetricRule
-import com.medmonitoring.core.analytics.CountActionStatusRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagCombinationRule
 import com.medmonitoring.core.analytics.FrequentTagRule
@@ -570,8 +568,15 @@ object BloodPressureDefinitions {
 
     val analyticsConfig = ProgramAnalyticsSchema(
         metrics = listOf(
+            // dangerousHigh=180 is the standard hypertensive-crisis threshold (AHA). Diastolic
+            // crisis is conventionally >=120 regardless of systolic. Not adding a systolic
+            // dangerousLow (hypotension floor): MetricConfig.higherIsBetter() treats "both
+            // thresholds set" as ambiguous and falls back to Neutral severity for comparison
+            // findings, which would wrongly flip this app's primary "lower systolic is the goal"
+            // framing — that needs a dedicated comparison-direction field to do safely, not a
+            // side effect of adding an alert threshold.
             MetricSpec("systolic", "SYS", "mmHg", role = StatisticRole.Primary, meaningfulDifference = 5.0, dangerousHigh = 180.0, labelKey = "metric_systolic"),
-            MetricConfig("diastolic", "DIA", "mmHg", role = StatisticRole.Primary, meaningfulDifference = 3.0, labelKey = "metric_diastolic"),
+            MetricConfig("diastolic", "DIA", "mmHg", role = StatisticRole.Primary, meaningfulDifference = 3.0, dangerousHigh = 120.0, labelKey = "metric_diastolic"),
             MetricSpec("pulse", "Pulse", "bpm", role = StatisticRole.Secondary, meaningfulDifference = 5.0, dangerousHigh = 130.0, labelKey = "pulse")
         ),
         actions = listOf(
@@ -589,10 +594,6 @@ object BloodPressureDefinitions {
             DimensionSpec("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
         ),
         rules = listOf(
-            AverageMetricRule(metricKey = "systolic"),
-            AverageMetricRule(metricKey = "diastolic"),
-            AverageMetricRule(metricKey = "pulse"),
-            CountActionStatusRule(actionKey = "medication", status = "missed"),
             AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
             FrequentTagRule(groupKey = "symptoms"),
             FrequentTagRule(groupKey = "healthy"),
@@ -602,7 +603,9 @@ object BloodPressureDefinitions {
             MetricByTagRule(metricKey = "systolic", tagGroupKey = "unhealthy"),
             MetricByActionStatusRule(metricKey = "systolic", actionKey = "medication", statuses = listOf("taken", "missed")),
             ExtremeValueRule(metricKey = "systolic", mode = "highest"),
-            ExtremeValueRule(metricKey = "systolic", mode = "lowest"),
+            // No "lowest" rule: systolic has no dangerousLow configured (see comment above), so it
+            // would never fire — registering it would just be another dead no-op.
+            ExtremeValueRule(metricKey = "diastolic", mode = "highest"),
             ExtremeValueRule(metricKey = "pulse", mode = "highest")
         ),
         dashboardMetricOrder = listOf(
