@@ -129,7 +129,7 @@
     <string name="msg_extreme">%1$s %2$s склав %3$d %4$s.</string>
     <string name="basis_meds">На основі %1$d записів про ліки.</string>
     <string name="basis_records">На основі %1$d записів.</string>
-    <string name="basis_comparison">На основі %1$d записів %2$s і %3$d %4$s.</string>
+    <string name="basis_comparison">На основі %1$d записів %2$s і %3$d записів %4$s.</string>
     <string name="tagged">З тегами</string>
     <string name="avg">Сер.</string>
     <string name="lowest">Мін.</string>

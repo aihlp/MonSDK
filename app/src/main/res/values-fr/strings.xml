@@ -227,7 +227,7 @@
     <string name="msg_extreme">%1$s %2$s était de %3$d %4$s.</string>
     <string name="basis_meds">Basé sur %1$d prises de médicaments.</string>
     <string name="basis_records">Basé sur %1$d entrées.</string>
-    <string name="basis_comparison">Basé sur %1$d entrées %2$s et %3$d de %4$s.</string>
+    <string name="basis_comparison">Basé sur %1$d entrées %2$s et %3$d entrées %4$s.</string>
     <string name="tagged">Étiqueté</string>
     <string name="avg">Moy</string>
     <string name="lowest">Minimum</string>

@@ -489,6 +489,22 @@ private data class DisplayTag(
 private data class DisplayTagGroup(val id: String, val tags: List<DisplayTag>)
 
 @Composable
+private fun List<String>.toDisplayTagGroup(groupId: String): DisplayTagGroup? =
+    takeIf { it.isNotEmpty() }?.let { labels ->
+        DisplayTagGroup(
+            groupId,
+            labels.map {
+                DisplayTag(
+                    it,
+                    it.localizeContextTag(),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                    MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+        )
+    }
+
+@Composable
 private fun UserRecord.displayTagGroups(groups: List<TagGroupDefinition>): List<DisplayTagGroup> {
     val manual = groups.mapNotNull { group ->
         val palette = LocalProgramVisuals.current.tagPalettes[group.colorRole]
@@ -504,19 +520,20 @@ private fun UserRecord.displayTagGroups(groups: List<TagGroupDefinition>): List<
             }
         tags.takeIf { it.isNotEmpty() }?.let { DisplayTagGroup(group.id, it) }
     }
-    val automatic = contextDimensionLabels()
-        .distinct()
-        .map {
-            DisplayTag(
-                it,
-                it.localizeContextTag(),
-                MaterialTheme.colorScheme.onSurfaceVariant,
-                MaterialTheme.colorScheme.surfaceVariant
-            )
-        }
-        .takeIf { it.isNotEmpty() }
-        ?.let { listOf(DisplayTagGroup("automatic_context", it)) }
-        .orEmpty()
+    // CalendarContextTagger unconditionally adds up to 5 tags (day, weekday/weekend, season,
+    // time of day, month) to every record; hardware-sensor context (activity/behavior/environment/
+    // nutrition/quality) is sparser and only present when that data exists. Splitting these into
+    // two groups — instead of one combined "automatic_context" group — lets the existing
+    // maxVisibleTagRows/"show more" mechanism (the same one manual tag groups already use) account
+    // for them correctly: a group that's always ~5 tags was making the single bundled group sprawl
+    // across multiple rows without ever counting as more than "1" toward the collapse threshold.
+    val automaticTags = contextDimensionLabels().distinct()
+    val automaticCalendar = automaticTags.filter { it.startsWith("context.calendar.") }
+    val automaticSensor = automaticTags - automaticCalendar.toSet()
+    val automatic = listOfNotNull(
+        automaticCalendar.toDisplayTagGroup("automatic_calendar"),
+        automaticSensor.toDisplayTagGroup("automatic_sensor")
+    )
     return (manual + automatic).filter { it.tags.isNotEmpty() }
 }
 

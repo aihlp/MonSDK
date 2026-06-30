@@ -129,7 +129,7 @@
     <string name="msg_extreme">%1$s %2$s era %3$d %4$s.</string>
     <string name="basis_meds">Basato su %1$d registrazioni di farmaci.</string>
     <string name="basis_records">Basato su %1$d record.</string>
-    <string name="basis_comparison">Basato su %1$d record di %2$s e %3$d di %4$s.</string>
+    <string name="basis_comparison">Basato su %1$d record di %2$s e %3$d record di %4$s.</string>
     <string name="tagged">Taggato</string>
     <string name="avg">Media</string>
     <string name="lowest">Minimo</string>

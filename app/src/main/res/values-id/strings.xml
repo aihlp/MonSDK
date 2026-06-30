@@ -129,7 +129,7 @@
     <string name="msg_extreme">%1$s %2$s adalah %3$d %4$s.</string>
     <string name="basis_meds">Berdasarkan %1$d catatan pengobatan.</string>
     <string name="basis_records">Berdasarkan %1$d catatan.</string>
-    <string name="basis_comparison">Berdasarkan %1$d catatan %2$s dan %3$d %4$s.</string>
+    <string name="basis_comparison">Berdasarkan %1$d catatan %2$s dan %3$d catatan %4$s.</string>
     <string name="tagged">Ditandai</string>
     <string name="avg">Rata-rata</string>
     <string name="lowest">Terendah</string>

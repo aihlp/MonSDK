@@ -227,7 +227,7 @@
     <string name="msg_extreme">%1$s %2$s fue %3$d %4$s.</string>
     <string name="basis_meds">Basado en %1$d registros de medicación.</string>
     <string name="basis_records">Basado en %1$d registros.</string>
-    <string name="basis_comparison">Basado en %1$d registros de %2$s y %3$d de %4$s.</string>
+    <string name="basis_comparison">Basado en %1$d registros de %2$s y %3$d registros de %4$s.</string>
     <string name="tagged">Etiquetado</string>
     <string name="avg">Prom</string>
     <string name="lowest">Mínimo</string>

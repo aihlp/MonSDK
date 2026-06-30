@@ -178,7 +178,7 @@
     <!-- Basis Labels -->
     <string name="basis_meds">На основе %1$d записей о лекарствах.</string>
     <string name="basis_records">На основе %1$d записей.</string>
-    <string name="basis_comparison">На основе %1$d записей %2$s и %3$d %4$s.</string>
+    <string name="basis_comparison">На основе %1$d записей «%2$s» и %3$d записей «%4$s».</string>
 
     <!-- Generic Labels -->
     <string name="tagged">С тегами</string>

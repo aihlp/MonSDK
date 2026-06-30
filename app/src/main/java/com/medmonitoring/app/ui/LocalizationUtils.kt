@@ -235,7 +235,11 @@ fun FindingCardModel.localizedTitle(): String {
                 stringResource(R.string.finding_frequent_prefix, groupLabel)
             }
             "finding_comparison" -> {
-                val metric = metrics.firstOrNull()?.label?.localize() ?: id.substringBefore("_by_").localize()
+                // The finding's evidence (metrics) is labeled by comparison GROUP (e.g. "Other"/
+                // "Tagged"), not by the metric being compared — using metrics.firstOrNull()?.label
+                // here produced gibberish titles like "Other with Helpful" instead of "Energy with
+                // Helpful". The metric name only ever comes from the id, "{metricKey}_by_{group}".
+                val metric = id.substringBefore("_by_").localize()
                 val group = id.substringAfter("_by_").substringBefore("_")
                     .replace("_", " ")
                     .replaceFirstChar { it.uppercase() }
