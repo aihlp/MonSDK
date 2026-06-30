@@ -524,6 +524,7 @@ object BloodPressureDefinitions {
             periodAnalysisRole = "You are a blood pressure monitoring data analyst.",
             chatRole = "You are a calm health assistant with blood pressure, pulse, medication, and context-tag data."
         ),
+        medicationMonitoringDefaultEnabled = true,
         premiumConfig = PremiumConfig(
             monthlyProductId = "subs_monthly_2usd",
             yearlyProductId = "subs_yearly_20usd",

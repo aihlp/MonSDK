@@ -470,6 +470,7 @@ object DiabetesDefinitions {
                 question = "Suggest one meal or snack idea that fits my recent glucose readings and treatment plan."
             )
         ),
+        medicationMonitoringDefaultEnabled = true,
         premiumConfig = PremiumConfig("glucose_monthly", "glucose_yearly")
     )
 

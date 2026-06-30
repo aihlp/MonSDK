@@ -364,7 +364,8 @@ private fun RecordScreen(viewModel: MedViewModel) {
             unitPreferences = viewModel.unitPreferences.state.collectAsState().value,
             onSelectUnit = viewModel::selectUnit,
             includeGraph = true,
-            bottomSpacer = 96.dp
+            bottomSpacer = 96.dp,
+            medicationMonitoringEnabled = collectionState.medicationMonitoringEnabled
         )
     }
 }
@@ -395,7 +396,8 @@ internal fun ProgramRecordForm(
     includeGraph: Boolean = true,
     bottomSpacer: Dp = AppSpacing.lg,
     fillAvailable: Boolean = true,
-    scrollable: Boolean = true
+    scrollable: Boolean = true,
+    medicationMonitoringEnabled: Boolean = true
 ) {
     val visuals = LocalProgramVisuals.current
     val formModifier = if (fillAvailable) {
@@ -429,8 +431,10 @@ internal fun ProgramRecordForm(
                 WidgetType.DateTimeWidget -> PaddedRecordBlock {
                     DateTimeRow(state.timestamp, timestampLabel, onTimestampChange)
                 }
-                WidgetType.EventStatusWidget -> PaddedRecordBlock {
-                    EventStatusBlock(program.eventInputs.forBlock(block), state, onEventStatusChange, onEventTextChange)
+                WidgetType.EventStatusWidget -> if (medicationMonitoringEnabled) {
+                    PaddedRecordBlock {
+                        EventStatusBlock(program.eventInputs.forBlock(block), state, onEventStatusChange, onEventTextChange)
+                    }
                 }
                 WidgetType.EventAmountWidget -> Unit
                 WidgetType.PairedVerticalWheelInputWidget -> PaddedRecordBlock {

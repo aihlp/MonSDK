@@ -506,7 +506,13 @@ data class UniversalProgramDefinition(
     /** Optional profile-setup questions captured once and stored as AI patient context. */
     val aiOnboardingQuestions: List<AiOnboardingQuestionConfig> = emptyList(),
     /** Program-specific quick-action chat scenarios (e.g. "What to ask my doctor"). */
-    val aiQuickScenarios: List<AiScenarioConfig> = emptyList()
+    val aiQuickScenarios: List<AiScenarioConfig> = emptyList(),
+    /**
+     * Whether medication monitoring (dose field + taken/missed status) is ON by default for this
+     * program. Always user-overridable via the "Medication monitoring" settings toggle, available
+     * in every program regardless of this default — this only seeds the first-run value.
+     */
+    val medicationMonitoringDefaultEnabled: Boolean = false
 )
 
 data class ProgramUiDefinition(

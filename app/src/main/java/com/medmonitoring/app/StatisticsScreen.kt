@@ -33,6 +33,7 @@ internal fun StatisticsScreen(viewModel: MedViewModel) {
     val records by viewModel.records.collectAsState()
     val analytics by viewModel.analytics.collectAsState()
     val unitPreferences by viewModel.unitPreferences.state.collectAsState()
+    val collectionState by viewModel.collectionSettings.state.collectAsState()
     val blocks = viewModel.uiDefinition.statisticsScreenBlocks
     Column(
         Modifier
@@ -62,7 +63,8 @@ internal fun StatisticsScreen(viewModel: MedViewModel) {
                 viewModel::upsertRecord,
                 viewModel::deleteRecord,
                 unitPreferences = unitPreferences,
-                onSelectUnit = viewModel::selectUnit
+                onSelectUnit = viewModel::selectUnit,
+                medicationMonitoringEnabled = collectionState.medicationMonitoringEnabled
             )
         }
     }

@@ -14,7 +14,8 @@ data class CollectionSettingsState(
     val automaticCollectionEnabled: Boolean = false,
     val enabledSensorIds: Set<String> = emptySet(),
     val enabledHealthConnectTypes: Set<String> = emptySet(),
-    val hasEverHadRecords: Boolean = false
+    val hasEverHadRecords: Boolean = false,
+    val medicationMonitoringEnabled: Boolean = false
 )
 
 @Singleton
@@ -33,6 +34,21 @@ class CollectionSettings @Inject constructor(
                 .putStringSet(KEY_ENABLED_SENSORS, defaultSensorIds)
                 .apply()
             _state.value = read()
+        }
+    }
+
+    /** Seeds the medication monitoring toggle once from the program's default; the user's
+     * own choice (if they've already toggled it) is never overwritten. */
+    fun initializeMedicationMonitoring(programDefault: Boolean) {
+        if (!preferences.contains(KEY_MEDICATION_MONITORING)) {
+            preferences.edit().putBoolean(KEY_MEDICATION_MONITORING, programDefault).apply()
+            _state.value = read()
+        }
+    }
+
+    fun setMedicationMonitoringEnabled(enabled: Boolean) {
+        update {
+            preferences.edit().putBoolean(KEY_MEDICATION_MONITORING, enabled).apply()
         }
     }
 
@@ -82,7 +98,8 @@ class CollectionSettings @Inject constructor(
         enabledHealthConnectTypes = preferences
             .getStringSet(KEY_ENABLED_HEALTH_CONNECT_TYPES, emptySet())
             .orEmpty(),
-        hasEverHadRecords = preferences.getBoolean(KEY_HAS_EVER_HAD_RECORDS, false)
+        hasEverHadRecords = preferences.getBoolean(KEY_HAS_EVER_HAD_RECORDS, false),
+        medicationMonitoringEnabled = preferences.getBoolean(KEY_MEDICATION_MONITORING, false)
     )
 
     private companion object {
@@ -91,5 +108,6 @@ class CollectionSettings @Inject constructor(
         const val KEY_SENSORS_INITIALIZED = "sensors_initialized"
         const val KEY_ENABLED_HEALTH_CONNECT_TYPES = "enabled_health_connect_types"
         const val KEY_HAS_EVER_HAD_RECORDS = "has_ever_had_records"
+        const val KEY_MEDICATION_MONITORING = "medication_monitoring_enabled"
     }
 }

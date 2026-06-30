@@ -48,7 +48,8 @@ internal fun HistoryCards(
     onSave: (UserRecord) -> Unit,
     onDelete: (String) -> Unit,
     unitPreferences: Map<String, String> = emptyMap(),
-    onSelectUnit: (String, String) -> Unit = { _, _ -> }
+    onSelectUnit: (String, String) -> Unit = { _, _ -> },
+    medicationMonitoringEnabled: Boolean = true
 ) {
     val visuals = LocalProgramVisuals.current
     val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault())
@@ -230,6 +231,7 @@ internal fun HistoryCards(
                 onSave(it)
                 editingRecord = null
             },
+            medicationMonitoringEnabled = medicationMonitoringEnabled,
             unitPreferences = unitPreferences,
             onSelectUnit = onSelectUnit
         )
@@ -250,7 +252,8 @@ private fun EditRecordSheet(
     onDismiss: () -> Unit,
     onSave: (UserRecord) -> Unit,
     unitPreferences: Map<String, String> = emptyMap(),
-    onSelectUnit: (String, String) -> Unit = { _, _ -> }
+    onSelectUnit: (String, String) -> Unit = { _, _ -> },
+    medicationMonitoringEnabled: Boolean = true
 ) {
     var draft by remember(initial.id) { mutableStateOf(initial.toInputState()) }
     val selected = remember(initial.id) {
@@ -325,7 +328,8 @@ private fun EditRecordSheet(
                 includeGraph = false,
                 bottomSpacer = 0.dp,
                 fillAvailable = false,
-                scrollable = false
+                scrollable = false,
+                medicationMonitoringEnabled = medicationMonitoringEnabled
             )
 
             Button(

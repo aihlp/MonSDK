@@ -1,6 +1,8 @@
 package com.medmonitoring.program.mood
 
+import com.medmonitoring.core.analytics.AdherenceRule
 import com.medmonitoring.core.analytics.AverageMetricRule
+import com.medmonitoring.core.analytics.CountActionStatusRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagCombinationRule
 import com.medmonitoring.core.analytics.FrequentTagRule
@@ -79,16 +81,32 @@ object MoodDefinitions {
         displayNameKey = "program_mood_name",
         medicationName = "",
         defaultDose = 0.0,
+        eventInputs = listOf(
+            EventInputDefinition(
+                key = "medication",
+                label = "Medication",
+                labelKey = "medication",
+                defaultName = "",
+                defaultAmount = null,
+                defaultUnit = "mg",
+                statuses = listOf(
+                    EventStatusDefinition("TAKEN", "Taken", "taken", positive = true),
+                    EventStatusDefinition("MISSED", "Missed", "missed")
+                )
+            )
+        ),
         metrics = emptyList(),
         metricComponents = listOf(
             MetricComponent("mood", "Mood", "🌀/10", 1..10, 6..10, 4..5, MetricInputStyle.ScaleSlider, moodPalette, AggregationStrategy.Average, 7, labelKey = "metric_mood"),
-            MetricComponent("energy", "Energy", "⚡/10", 1..10, 6..10, 4..5, MetricInputStyle.ScaleSlider, moodPalette, AggregationStrategy.Average, 6, labelKey = "metric_energy")
+            MetricComponent("energy", "Energy", "⚡/10", 1..10, 6..10, 4..5, MetricInputStyle.ScaleSlider, moodPalette, AggregationStrategy.Average, 6, labelKey = "metric_energy"),
+            MetricComponent("dose", "Dose", "mg", 0..1000, inputStyle = MetricInputStyle.NumericField, palette = moodPalette, defaultValue = null, isRequired = false, labelKey = "dose")
         ),
         recordSchema = RecordField.entries,
         tagGroups = tagGroups(),
         recordScreenBlocks = listOf(
             WidgetType.GraphWidget,
             WidgetType.DateTimeWidget,
+            WidgetType.EventStatusWidget,
             WidgetType.ScaleSliderInputWidget,
             WidgetType.TagGroupsWidget,
             WidgetType.NoteWidget,
@@ -227,6 +245,7 @@ object MoodDefinitions {
         recordBlocks = listOf(
             RecordBlockDefinition(WidgetType.GraphWidget),
             RecordBlockDefinition(WidgetType.DateTimeWidget),
+            RecordBlockDefinition(WidgetType.EventStatusWidget, "medication"),
             RecordBlockDefinition(WidgetType.ScaleSliderInputWidget, "mood"),
             RecordBlockDefinition(WidgetType.ScaleSliderInputWidget, "energy"),
             RecordBlockDefinition(WidgetType.TagGroupsWidget),
@@ -240,7 +259,9 @@ object MoodDefinitions {
             MetricConfig("mood", "Mood", "🌀/10", StatisticRole.Primary, meaningfulDifference = 1.0, dangerousLow = 3.0, labelKey = "metric_mood"),
             MetricConfig("energy", "Energy", "⚡/10", StatisticRole.Primary, meaningfulDifference = 1.0, dangerousLow = 3.0, labelKey = "metric_energy")
         ),
-        actions = emptyList(),
+        actions = listOf(
+            EventSpec("medication", statuses = listOf("taken", "missed"))
+        ),
         tagGroups = listOf(
             TagGroupConfig("positive_emotions", "Positive emotions", "group_positive_emotions", DimensionRole.Context),
             TagGroupConfig("negative_emotions", "Negative emotions", "group_negative_emotions", DimensionRole.Context),
@@ -254,6 +275,8 @@ object MoodDefinitions {
         rules = listOf(
             AverageMetricRule("mood"),
             AverageMetricRule("energy"),
+            CountActionStatusRule(actionKey = "medication", status = "missed"),
+            AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
             ExtremeValueRule("mood", "lowest"),
             ExtremeValueRule("mood", "highest"),
             ExtremeValueRule("energy", "lowest"),
@@ -288,6 +311,7 @@ object MoodDefinitions {
 
     private fun translatableKeys() = setOf(
         "app_name", "program_mood_name", "metric_mood", "metric_energy",
+        "medication", "taken", "missed", "dose",
         "graph_empty_mood_title", "graph_empty_mood_message", "graph_empty_mood_action",
         "graph_empty_mood_instruction_1", "graph_empty_mood_instruction_2",
         "group_healthy", "group_unhealthy", "group_positive_emotions", "group_negative_emotions",

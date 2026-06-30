@@ -114,6 +114,7 @@ class MedViewModel @Inject constructor(
     init {
         sensorRegistry.configure(program.integrations.hardwareSensors)
         collectionSettings.initializeSensors(emptySet())
+        collectionSettings.initializeMedicationMonitoring(program.medicationMonitoringDefaultEnabled)
         viewModelScope.launch {
             collectionSettings.state.collect { settings ->
                 sensorRegistry.applyEnabledSensors(settings.enabledSensorIds)
