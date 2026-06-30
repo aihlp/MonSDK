@@ -51,6 +51,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
@@ -925,33 +928,39 @@ internal fun ComputedMetricInputBlock(
             val sourceCanonical = state.metricValue(source.id) ?: source.defaultValue?.toDouble() ?: source.inputRange.first.toDouble()
             val sourceDisplay = units.display(source, sourceCanonical)
             var showEditor by remember { mutableStateOf(false) }
+            val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+            val valueColor = status.accent()
+            // A Row of several independently-sized Text composables (titleMedium / headlineSmall /
+            // labelSmall) each wraps on its own once the combined width exceeds the screen — at this
+            // app's font scale (elderly users, font_scale 1.3+ confirmed on the test device) that
+            // reliably broke the line into a ragged 2-3 line mess. One AnnotatedString in a single
+            // Text can't wrap mid-phrase like that: it either fits on one line or ellipsizes as a
+            // whole, which reads cleanly either way. The edit icon stays outside so it's never clipped.
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(vertical = AppSpacing.sm),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "${computed.localizedLabel()}: ",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    buildAnnotatedString {
+                        append("${computed.localizedLabel()}: ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = valueColor)) {
+                            append(computedValue?.formatMetric(1) ?: "—")
+                        }
+                        append(" ${computed.unit}  ·  ${source.localizedLabel()} ${sourceDisplay.valueText} ${sourceDisplay.unit}")
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
-                Text(
-                    computedValue?.formatMetric(1) ?: "—",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = status.accent()
-                )
-                Text(
-                    " ${computed.unit}  ·  ${source.localizedLabel()} ${sourceDisplay.valueText} ${sourceDisplay.unit} ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                IconButton(onClick = { showEditor = true }, modifier = Modifier.size(20.dp)) {
+                IconButton(onClick = { showEditor = true }, modifier = Modifier.size(28.dp)) {
                     Icon(
                         Icons.Default.Edit,
                         contentDescription = source.localizedLabel(),
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = onSurfaceVariant
                     )
                 }
             }
