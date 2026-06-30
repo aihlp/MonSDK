@@ -3,7 +3,6 @@ package com.medmonitoring.core.ai
 object AiResponseGrammar {
     val schemaDescription: String = """
         {
-          "reasoning": "short evidence chain based only on provided data",
           "summary": "brief progress summary",
           "analysis": "correlation/risk analysis",
           "recommendations": [{"title":"...","action":"...","rationale":"..."}],
@@ -18,8 +17,7 @@ object AiResponseGrammar {
     @Suppress("UNUSED_PARAMETER")
     fun build(allowInsufficientData: Boolean): String {
         return """
-        root ::= ws "{" ws reasoning-field ws "," ws summary-field ws "," ws analysis-field ws "," ws recommendations-field ws "," ws checklist-field ws "," ws confidence-field ws "," ws alert-field ws "}" ws
-        reasoning-field ::= "\"reasoning\"" ws ":" ws string
+        root ::= ws "{" ws summary-field ws "," ws analysis-field ws "," ws recommendations-field ws "," ws checklist-field ws "," ws confidence-field ws "," ws alert-field ws "}" ws
         summary-field ::= "\"summary\"" ws ":" ws summary
         analysis-field ::= "\"analysis\"" ws ":" ws string
         recommendations-field ::= "\"recommendations\"" ws ":" ws recommendations

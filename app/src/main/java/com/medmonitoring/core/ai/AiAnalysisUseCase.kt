@@ -115,7 +115,7 @@ class AiAnalysisUseCase @Inject constructor(
         }
         val decision = AiJsonCodec.parseDailyDecision(output)
         if (decision == null) {
-            Log.w("AiAnalysis", "Invalid JSON from model=${spec.id}")
+            Log.w("AiAnalysis", "Invalid JSON from model=${spec.id} outputChars=${output.length} rawOutput=$output")
             saveFailedReport(baseAnalysis, "invalid_json")
             return AiAnalysisResult.Unavailable(
                 stringProvider.getString(R.string.ai_model_invalid_format)

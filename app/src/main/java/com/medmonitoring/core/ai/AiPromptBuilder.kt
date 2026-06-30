@@ -242,37 +242,19 @@ class AiPromptBuilder @Inject constructor() {
         val values = facts
             .filter { it.value.isNotBlank() }
             .associate { it.key to it.value.trim().take(MAX_PATIENT_FIELD_LENGTH) }
-        // Program-driven mapping: each onboarding question stores its answer under its contextKey.
-        val onboarding = program.aiOnboardingQuestions
-        if (onboarding.isNotEmpty()) {
-            onboarding.forEach { question ->
-                val value = values[question.id] ?: return@forEach
-                when (question.answerType) {
-                    AiOnboardingAnswerType.YesNo -> when (value.normalizedAnswer()) {
-                        "yes" -> put(question.contextKey, true)
-                        "no" -> put(question.contextKey, false)
-                        else -> put(question.contextKey, value)
-                    }
+        // Every program defines aiOnboardingQuestions (BloodPressure, Diabetes, Mood); each
+        // answer is stored under its contextKey so the model gets program-specific field names.
+        program.aiOnboardingQuestions.forEach { question ->
+            val value = values[question.id] ?: return@forEach
+            when (question.answerType) {
+                AiOnboardingAnswerType.YesNo -> when (value.normalizedAnswer()) {
+                    "yes" -> put(question.contextKey, true)
+                    "no" -> put(question.contextKey, false)
                     else -> put(question.contextKey, value)
                 }
-            }
-            return@buildJsonObject
-        }
-        // Legacy hardcoded mapping for programs without onboarding questions (e.g. blood pressure).
-        values[AiConversationContract.PROFILE_MAIN_GOAL]?.let { put("goal", it) }
-        values[AiConversationContract.PROFILE_AGE]?.let { put("age", it) }
-        values[AiConversationContract.PROFILE_GENDER]?.let { put("sex", it) }
-        values[AiConversationContract.PROFILE_LIMITATIONS]?.let { put("limitations", it) }
-        values[AiConversationContract.PROFILE_DAILY_MOTIVATION]?.let { value ->
-            when (value.normalizedAnswer()) {
-                "yes" -> put("wantsDailyMotivation", true)
-                "no" -> put("wantsDailyMotivation", false)
-                else -> put("motivationText", value)
+                else -> put(question.contextKey, value)
             }
         }
-        values[AiConversationContract.PROFILE_ROUTINE_OR_TREATMENT]?.let { put("treatmentOrRoutine", it) }
-        values[AiConversationContract.PROFILE_TRACKING_TIME]?.let { put("trackingSchedule", it) }
-        values[AiConversationContract.PROFILE_TRACKED_TRIGGERS]?.let { put("trackedTriggers", it) }
     }
 
     private fun goalContext(

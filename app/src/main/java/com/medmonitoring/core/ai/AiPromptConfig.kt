@@ -25,14 +25,18 @@ object AiPromptConfig {
 
     val periodAnalysis = AiPromptTaskConfig(
         taskId = AiPromptTaskId.PERIOD_ANALYSIS,
-        maxTokens = 260,
-        outputContract = "Output JSON fields: reasoning,summary,analysis,recommendations,checklist,confidence,alert.",
+        // Schema has 6 fields incl. a 1-3 item recommendations array; small models (0.5B) run
+        // verbose despite word-count instructions, so this needs real headroom or generation
+        // gets cut off mid-string before the closing braces (confirmed via raw-output logging
+        // on-device: a 260-token budget truncated before "recommendations" was ever reached).
+        maxTokens = 700,
+        outputContract = "Output JSON fields: summary,analysis,recommendations,checklist,confidence,alert.",
         role = "You are an expert health data analyst.",
         instructions = listOf(
             "Base analysis STRICTLY on the provided XML data. No external facts.",
             "Use metrics_summary as aggregates, not raw records.",
             "Use statistical_findings as evidence, not answer options.",
-            "First write reasoning under 80 words, then final fields.",
+            "summary: maximum 40 words. analysis: maximum 60 words.",
             "If data is insufficient, set confidence=low and ask for one concrete next record.",
             "Generate 1-3 personalized, actionable recommendations.",
             "Do not repeat rejected recommendations.",

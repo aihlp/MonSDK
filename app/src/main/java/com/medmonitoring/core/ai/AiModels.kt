@@ -122,7 +122,6 @@ data class AiResponseJson(
 )
 
 data class AiDailyDecision(
-    val reasoning: String,
     val summary: String,
     val analysis: String,
     val recommendations: List<AiDailyRecommendation>,
@@ -239,7 +238,6 @@ object AiJsonCodec {
                 ).takeIf { it.title.isNotBlank() || it.action.isNotBlank() || it.rationale.isNotBlank() }
             }.orEmpty()
             AiDailyDecision(
-                reasoning = root["reasoning"]?.jsonPrimitive?.content?.trim().orEmpty(),
                 summary = root["summary"]?.jsonPrimitive?.content?.trim().orEmpty(),
                 analysis = root["analysis"]?.jsonPrimitive?.content?.trim().orEmpty(),
                 recommendations = recommendations,
