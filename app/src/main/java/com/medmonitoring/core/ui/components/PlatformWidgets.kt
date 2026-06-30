@@ -75,6 +75,7 @@ import com.patrykandpatrick.vico.core.cartesian.decoration.HorizontalBox
 import com.patrykandpatrick.vico.core.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.core.common.Position
 import com.patrykandpatrick.vico.core.common.component.ShapeComponent
+import com.patrykandpatrick.vico.core.common.component.TextComponent
 import com.patrykandpatrick.vico.core.common.shape.CorneredShape
 import com.patrykandpatrick.vico.core.common.data.ExtraStore
 import com.patrykandpatrick.vico.core.common.shape.Shape
@@ -503,22 +504,30 @@ private fun ChartLegendItem(label: String, color: Color, shape: LegendShape, lin
     }
 }
 
-// Badge height (textSize + 2*verticalPadding) is a pure linear function of lineThicknessDp with
-// no fixed offset, so it equals the line thickness exactly at every value instead of converging
-// toward it only at one specific size. (The previous "9 + thickness*0.25" formula had a fixed 9sp
-// base that dominated at small thicknesses and only loosely tracked thickness at large ones —
-// changing the line thickness didn't change the marker by a matching amount.)
+// Vico's TextComponent textSize is in sp, which (confirmed in Vico 2.4.0 source:
+// CartesianMeasuringContext wires spToPx = { it.sp.toPx() }) goes through Compose's
+// Density.sp.toPx() and therefore DOES respond to the user's font-scale accessibility setting.
+// lineThicknessDp is a plain Dp and does not. Any formula that derives textSize directly from
+// lineThicknessDp via ".sp" drifts apart from the line on any device with font scale != 1.0 —
+// that was the real bug, not the specific coefficients. Fix: pick the badge height in Dp, then
+// convert to Sp via Density.toSp(), which pre-divides by fontScale so the rendered size stays
+// fixed at the chosen Dp value regardless of the user's font-scale setting.
 @Composable
-private fun rememberValueBadge(color: Color, lineThicknessDp: Float) = rememberTextComponent(
-    color = Color.White,
-    textSize = (lineThicknessDp * 0.6f).sp,
-    textAlignment = Layout.Alignment.ALIGN_CENTER,
-    padding = insets(horizontal = (lineThicknessDp * 0.45f).dp, vertical = (lineThicknessDp * 0.2f).dp),
-    background = rememberShapeComponent(
-        fill = fill(color),
-        shape = CorneredShape.Pill
+private fun rememberValueBadge(color: Color, lineThicknessDp: Float): TextComponent {
+    val density = LocalDensity.current
+    val badgeHeightDp = lineThicknessDp + 4f
+    val textSize = with(density) { (badgeHeightDp * 0.55f).dp.toSp() }
+    return rememberTextComponent(
+        color = Color.White,
+        textSize = textSize,
+        textAlignment = Layout.Alignment.ALIGN_CENTER,
+        padding = insets(horizontal = (badgeHeightDp * 0.32f).dp, vertical = (badgeHeightDp * 0.18f).dp),
+        background = rememberShapeComponent(
+            fill = fill(color),
+            shape = CorneredShape.Pill
+        )
     )
-)
+}
 
 private enum class LegendShape { Line, Bar, Dot, Check, Cross }
 

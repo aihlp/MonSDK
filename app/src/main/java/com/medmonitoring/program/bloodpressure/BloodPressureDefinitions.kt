@@ -266,7 +266,7 @@ object BloodPressureDefinitions {
             showLegend = true,
             showTapMarker = true,
             showValueLabels = true,
-            lineThicknessDp = 16f,
+            lineThicknessDp = 14f,
             lineCurvature = 1f,
             eventMarkerSizeDp = 22,
             eventLaneGapDp = 2,
