@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -54,7 +55,6 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.point
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.fill
@@ -256,7 +256,8 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
             }
             if (definition.showLegend) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(ChipGap),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ChipGap, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(ChipGap)
                 ) {
                     definition.series.forEach { series ->
@@ -319,7 +320,7 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                 )
             }
             val valueLabels = definition.orderedMeasurementSeries.associate { series ->
-                series.metricId to rememberValueBadge(color = seriesColors.getValue(series.metricId))
+                series.metricId to rememberValueBadge(color = seriesColors.getValue(series.metricId), lineThicknessDp = definition.lineThicknessDp)
             }
             val axisLabel = rememberTextComponent(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
@@ -385,7 +386,6 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
             } else {
                 null
             }
-            val axisDimLine = rememberLineComponent(fill = fill(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)))
             CartesianChartHost(
                 // Pass height directly so it arrives as the incoming minHeight constraint before
                 // Vico's internal heightIn(max = Defaults.CHART_HEIGHT.dp = 200dp) is applied.
@@ -397,14 +397,16 @@ private fun ChartContentBlock(chartRecords: List<UserRecord>, definition: GraphD
                         pointSpacing = definition.recordSlotWidthDp.dp,
                         rangeProvider = rangeProvider
                     ),
+                    // line = null on both axes: only the tick labels (axisLabel) should be visible,
+                    // not the axis baseline/tick marks themselves.
                     startAxis = if (definition.showAxisLabels) {
-                        VerticalAxis.rememberStart(guideline = null, line = axisDimLine, label = axisLabel)
+                        VerticalAxis.rememberStart(guideline = null, line = null, label = axisLabel)
                     } else null,
                     bottomAxis = if (definition.showAxisLabels) {
                         HorizontalAxis.rememberBottom(
                             label = axisLabel,
                             guideline = null,
-                            line = axisDimLine,
+                            line = null,
                             valueFormatter = xFormatter,
                             itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true) }
                         )
@@ -467,24 +469,33 @@ private fun ChartLegendItem(label: String, color: Color, shape: LegendShape, lin
     val density = LocalDensity.current
     val markColor = MaterialTheme.colorScheme.onPrimary
     val iconSize = if (shape == LegendShape.Line) maxOf(18.dp, lineStrokeDp.dp + 6.dp) else 14.dp
+    // Match the actual chart line's fill alpha (0.5f, see lineProvider below) so the legend swatch
+    // isn't a solid-color callout for a line that's actually semi-transparent on the chart.
+    val lineColor = color.copy(alpha = 0.5f)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.size(iconSize, 14.dp)) {
             when (shape) {
                 LegendShape.Line -> {
                     val sw = with(density) { lineStrokeDp.dp.toPx() }.coerceAtMost(size.height * 0.85f)
-                    drawLine(color, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = sw)
+                    drawLine(
+                        lineColor,
+                        Offset(sw / 2f, size.height / 2f),
+                        Offset(size.width - sw / 2f, size.height / 2f),
+                        strokeWidth = sw,
+                        cap = StrokeCap.Round
+                    )
                 }
-                LegendShape.Bar -> drawRect(color, topLeft = Offset(size.width * 0.35f, size.height * 0.15f), size = androidx.compose.ui.geometry.Size(size.width * 0.3f, size.height * 0.7f))
-                LegendShape.Dot -> drawCircle(color, radius = size.minDimension / 3f)
+                LegendShape.Bar -> drawRect(lineColor, topLeft = Offset(size.width * 0.35f, size.height * 0.15f), size = androidx.compose.ui.geometry.Size(size.width * 0.3f, size.height * 0.7f))
+                LegendShape.Dot -> drawCircle(lineColor, radius = size.minDimension / 3f)
                 LegendShape.Check -> {
-                    drawCircle(color, radius = size.minDimension / 2.5f)
-                    drawLine(markColor, Offset(size.width * 0.3f, size.height * 0.55f), Offset(size.width * 0.45f, size.height * 0.7f), strokeWidth = 2f)
-                    drawLine(markColor, Offset(size.width * 0.45f, size.height * 0.7f), Offset(size.width * 0.72f, size.height * 0.32f), strokeWidth = 2f)
+                    drawCircle(lineColor, radius = size.minDimension / 2.5f)
+                    drawLine(markColor, Offset(size.width * 0.3f, size.height * 0.55f), Offset(size.width * 0.45f, size.height * 0.7f), strokeWidth = 2f, cap = StrokeCap.Round)
+                    drawLine(markColor, Offset(size.width * 0.45f, size.height * 0.7f), Offset(size.width * 0.72f, size.height * 0.32f), strokeWidth = 2f, cap = StrokeCap.Round)
                 }
                 LegendShape.Cross -> {
-                    drawCircle(color, radius = size.minDimension / 2.5f)
-                    drawLine(markColor, Offset(size.width * 0.32f, size.height * 0.32f), Offset(size.width * 0.68f, size.height * 0.68f), strokeWidth = 2f)
-                    drawLine(markColor, Offset(size.width * 0.68f, size.height * 0.32f), Offset(size.width * 0.32f, size.height * 0.68f), strokeWidth = 2f)
+                    drawCircle(lineColor, radius = size.minDimension / 2.5f)
+                    drawLine(markColor, Offset(size.width * 0.32f, size.height * 0.32f), Offset(size.width * 0.68f, size.height * 0.68f), strokeWidth = 2f, cap = StrokeCap.Round)
+                    drawLine(markColor, Offset(size.width * 0.68f, size.height * 0.32f), Offset(size.width * 0.32f, size.height * 0.68f), strokeWidth = 2f, cap = StrokeCap.Round)
                 }
             }
         }
@@ -492,12 +503,14 @@ private fun ChartLegendItem(label: String, color: Color, shape: LegendShape, lin
     }
 }
 
+// Badge padding/text scale with the line's stroke width so the value marker reads as "the same
+// thickness as the line", not an unrelated fixed-size pill stuck on top of it.
 @Composable
-private fun rememberValueBadge(color: Color) = rememberTextComponent(
+private fun rememberValueBadge(color: Color, lineThicknessDp: Float) = rememberTextComponent(
     color = Color.White,
-    textSize = 9.sp,
+    textSize = (9 + lineThicknessDp * 0.25f).sp,
     textAlignment = Layout.Alignment.ALIGN_CENTER,
-    padding = insets(horizontal = 4.dp, vertical = 1.dp),
+    padding = insets(horizontal = (lineThicknessDp * 0.4f).dp, vertical = (lineThicknessDp * 0.15f).dp),
     background = rememberShapeComponent(
         fill = fill(color),
         shape = CorneredShape.Pill

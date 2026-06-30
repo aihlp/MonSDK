@@ -325,7 +325,7 @@ object DiabetesDefinitions {
             minPadding = 2,
             maxPadding = 2,
             visibleRecordCount = 7,
-            lineThicknessDp = 12f,
+            lineThicknessDp = 16f,
             lineCurvature = 1f,
             horizontalPastScroll = true,
             showGrid = true,
