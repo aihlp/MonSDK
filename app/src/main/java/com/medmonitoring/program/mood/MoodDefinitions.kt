@@ -222,7 +222,8 @@ object MoodDefinitions {
             AiOnboardingQuestionConfig("gender", "Enter your gender.", "ai_question_gender", contextKey = "gender"),
             AiOnboardingQuestionConfig("cycle_tracking", "Should cycle context be tracked when available?", "ai_question_cycle_tracking", AiOnboardingAnswerType.YesNo, contextKey = "cycleTracking"),
             AiOnboardingQuestionConfig("treatment", "Do you use medication, therapy, supplements, or another routine that affects mood?", "ai_question_mood_treatment", contextKey = "treatmentPlan"),
-            AiOnboardingQuestionConfig("triggers", "Which stress, sleep, food, activity, symptoms, or emotion triggers do you want to track?", "ai_question_mood_triggers", contextKey = "trackedTriggers")
+            AiOnboardingQuestionConfig("triggers", "Which stress, sleep, food, activity, symptoms, or emotion triggers do you want to track?", "ai_question_mood_triggers", contextKey = "trackedTriggers"),
+            AiOnboardingQuestionConfig("limitations", "Any health conditions or clinician instructions the assistant should respect?", "ai_question_mood_limitations", contextKey = "limitations")
         ),
         aiQuickScenarios = listOf(
             AiScenarioConfig(
@@ -238,6 +239,7 @@ object MoodDefinitions {
                 question = "Based on my recent mood and energy data, what questions should I ask my doctor or therapist at my next visit?"
             )
         ),
+        medicationMonitoringDefaultEnabled = true,
         premiumConfig = PremiumConfig("mood_monthly", "mood_yearly")
     )
 

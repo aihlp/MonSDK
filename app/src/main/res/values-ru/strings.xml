@@ -443,6 +443,7 @@
     <string name="ai_question_diabetes_symptoms">На какие симптомы низкого или высокого сахара ассистенту нужно обращать особое внимание?</string>
     <string name="ai_question_diabetes_triggers">Какие пищевые, алкогольные, стрессовые, сонные или активностные триггеры вы хотите отслеживать?</string>
     <string name="ai_question_diabetes_limitations">Есть ли ограничения безопасности или указания врача, которые ассистент должен учитывать?</string>
+    <string name="ai_question_mood_limitations">Есть ли заболевания или указания врача, которые ассистент должен учитывать?</string>
     <string name="ai_rec_desc_symptom_risk">Рекомендованное действие: %1$s и обратитесь к врачу, если симптом повторяется, усиливается или появляется вместе с небезопасными показателями. Почему: %2$s</string>
     <string name="program_mood_name">Мониторинг настроения</string>
     <string name="program_glucose_name">Мониторинг сахара в крови</string>

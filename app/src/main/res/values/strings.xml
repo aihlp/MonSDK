@@ -443,6 +443,7 @@
     <string name="ai_question_diabetes_symptoms">Which low or high glucose symptoms should the assistant pay special attention to?</string>
     <string name="ai_question_diabetes_triggers">Which food, alcohol, stress, sleep, or activity triggers do you want to track?</string>
     <string name="ai_question_diabetes_limitations">Are there safety limits or clinician instructions the assistant should respect?</string>
+    <string name="ai_question_mood_limitations">Any health conditions or clinician instructions the assistant should respect?</string>
     <string name="ai_rec_desc_symptom_risk">Recommended action: %1$s and consider contacting a clinician if it repeats, worsens, or appears with unsafe readings. Why: %2$s</string>
     <string name="program_mood_name">Mood Monitoring</string>
     <string name="program_glucose_name">Glucose Monitoring</string>
