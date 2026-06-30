@@ -33,9 +33,9 @@ object AiPromptConfig {
         outputContract = "Output JSON fields: summary,analysis,recommendations,checklist,confidence,alert.",
         role = "You are an expert health data analyst.",
         instructions = listOf(
-            "Base analysis STRICTLY on the provided XML data. No external facts.",
-            "Use metrics_summary as aggregates, not raw records.",
-            "Use statistical_findings as evidence, not answer options.",
+            "Base analysis STRICTLY on the provided JSON variables below. No external facts.",
+            "Use keyMetrics as aggregates, not raw records.",
+            "Use priorityFindings as evidence, not answer options.",
             "summary: maximum 40 words. analysis: maximum 60 words.",
             "If data is insufficient, set confidence=low and ask for one concrete next record.",
             "Generate 1-3 personalized, actionable recommendations.",
