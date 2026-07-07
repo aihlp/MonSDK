@@ -122,15 +122,31 @@
     <string name="finding_combination">مزيج متكرر</string>
     <string name="finding_comparison">%1$s مع %2$s</string>
     <string name="finding_extreme">تم تسجيل %1$s %2$s</string>
+    <string name="finding_trend">اتجاه %1$s</string>
+    <string name="finding_anomaly">قراءة %1$s غير معتادة</string>
+    <string name="finding_doctor_recommendation">فكر في استشارة طبيبك</string>
     <string name="msg_adherence">تم وضع علامة %2$s على %1$d%% من سجلات الأدوية.</string>
     <string name="msg_frequent">ظهر %1$s في %2$d من أصل %3$d سجلات.</string>
     <string name="msg_combination">ظهر %1$s معاً في %2$d سجلات.</string>
     <string name="msg_comparison">كان متوسط %1$s هو %2$d %3$s مقابل %4$d %3$s لـ %5$s.</string>
+    <string name="msg_tag_shift">في أيام %1$s، بلغ متوسط %2$s %3$d%4$s مقابل المعتاد %5$d%4$s.</string>
+    <string name="msg_trend">%1$s %2$s %3$d%4$s من %5$d%4$s.</string>
+    <string name="trend_rose">ارتفع إلى</string>
+    <string name="trend_fell">انخفض إلى</string>
+    <string name="trend_same">بقي عند</string>
+    <string name="msg_anomaly">كانت آخر قراءة %1$s لديك %2$d%3$s، وهي غير معتادة مقارنة بمعدلك المعتاد البالغ %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">قد تستحق الأنماط الأخيرة في بياناتك مناقشتها مع مقدم رعاية صحية.</string>
     <string name="msg_extreme">كان %1$s %2$s هو %3$d %4$s.</string>
     <string name="basis_meds">بناءً على %1$d سجلات أدوية.</string>
     <string name="basis_records">بناءً على %1$d سجلات.</string>
     <string name="basis_comparison">بناءً على %1$d سجلات %2$s و %3$d سجلات %4$s.</string>
+    <string name="basis_tag_shift">بناءً على %1$d يومًا من %2$s و %3$d سجلات أخرى.</string>
+    <string name="basis_trend">بناءً على آخر %1$d سجلات مقابل %2$d السابقة.</string>
+    <string name="basis_doctor_recommendation">بناءً على %1$d نمط تم رصده في بياناتك الأخيرة.</string>
+    <string name="anomaly_typical">المعتاد</string>
+    <string name="confidence_early_pattern">نمط مبكر — ستتحسن الثقة مع المزيد من البيانات.</string>
     <string name="tagged">موسوم</string>
+    <string name="overall_average">إجمالي</string>
     <string name="avg">المتوسط</string>
     <string name="lowest">الأدنى</string>
     <string name="highest">الأعلى</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">غير متوفرة، لا توجد بيئة تشغيل محلية مدمجة افتراضياً</string>
     <string name="ai_models_title">نماذج GGUF محلية</string>
     <string name="ai_models_intro">اختر نموذجاً. Qwen2.5 0.5B هو خيار التصحيح للتحميل الأول ← الفحص.</string>
-    <string name="ai_hf_no_key">نماذج Qwen العامة لا تحتاج لمفتاح API من Hugging Face.</string>
     <string name="ai_model_specs">%1$d ميجا · رام %2$d-%3$d جيجا</string>
     <string name="ai_low_ram_warning">على الأجهزة الضعيفة قد يكون هذا النموذج بطيئاً أو يستهلك الذاكرة بالكامل.</string>
     <string name="ai_download">تحميل</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">تحليل الذكاء الاصطناعي منفصل عن التحليل الأساسي. تم اختيار الوضع الأساسي؛ يتطلب تحليل الذكاء الاصطناعي نموذجاً محلياً.</string>
     <string name="ai_local_model_not_installed">لا يوجد نموذج محلي مثبت. التحليل الأساسي متوفر: %1$d سجلات، مستوى %2$s.</string>
     <string name="ai_model_not_in_registry">النموذج %1$s غير موجود في السجل الحالي.</string>
-    <string name="ai_local_model_missing_details">التحليل المتقدم يتطلب نموذجاً محلياً: %1$s. المستودع: %2$s. الحجم حوالي %3$d ميجا، الرام %4$d-%5$d جيجا.</string>
+    <string name="ai_local_model_missing_details">التحليل المتقدم يتطلب نموذجاً محلياً: %1$s. افتح الإعدادات (أيقونة الترس، أعلى اليمين) لتنزيله. المستودع: %2$s. الحجم حوالي %3$d ميجا، الرام %4$d-%5$d جيجا.</string>
     <string name="ai_model_generation_failed">النموذج مثبت ولكن فشلت بيئة التشغيل في توليد الرد. تم الإبقاء على التحليل الأساسي.</string>
     <string name="ai_model_invalid_format">أرجع النموذج تنسيقاً غير صالح. تم إخفاء المخرجات وبقي التحليل الأساسي.</string>
     <string name="ai_question_empty">السؤال فارغ.</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">ما هو هدفك الرئيسي من تتبع الحالة المزاجية؟</string>
     <string name="ai_question_mood_treatment">هل تستخدم أدوية أو علاجاً أو مكملات أو روتيناً آخر يؤثر على الحالة المزاجية؟</string>
     <string name="ai_question_mood_triggers">ما هي محفزات التوتر أو النوم أو الطعام أو النشاط أو الأعراض أو المشاعر التي تريد تتبعها؟</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">تمرين للتأقلم</string>
+    <string name="ai_scenario_mood_ask_doctor">اسأل طبيبي</string>
+    <string name="ai_scenario_diabetes_ask_doctor">اسأل طبيبي</string>
+    <string name="ai_scenario_diabetes_offer_meal">اقترح وجبة</string>
+    <string name="ai_scenario_bp_ask_doctor">اسأل طبيبي</string>
+    <string name="ai_scenario_bp_offer_exercise">اقترح تمرينا</string>
     <string name="ai_rec_desc_symptom_risk">الإجراء الموصى به: %1$s وفكر في الاتصال بالطبيب إذا تكرر الأمر أو ساء أو ظهر مع قراءات غير آمنة. السبب: %2$s</string>
     <string name="ai_status_available">لم يتم التنزيل</string>
     <string name="ai_status_downloading_badge">جارٍ التنزيل</string>

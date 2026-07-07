@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import com.medmonitoring.core.ingestion.PeriodicSyncWorker
 import com.medmonitoring.core.domain.model.HealthConnectMappingRole
+import com.medmonitoring.core.domain.model.HealthConnectRecordType
 import com.medmonitoring.core.settings.CollectionSettings
 
 @Composable
@@ -47,7 +48,8 @@ fun SensorLaboratory(
         PermissionController.createRequestPermissionResultContract()
     ) { permissions ->
         pendingHealthConnectType?.let { type ->
-            if (!permissions.containsAll(healthConnectDataSource.requiredPermissions)) {
+            val recordType = HealthConnectRecordType.valueOf(type)
+            if (!permissions.containsAll(healthConnectDataSource.permissionsFor(recordType))) {
                 settings.setHealthConnectTypeEnabled(type, false)
             }
         }
@@ -118,7 +120,7 @@ fun SensorLaboratory(
                             }
                             if (checked) {
                                 pendingHealthConnectType = mapping.recordType.name
-                                permissionLauncher.launch(healthConnectDataSource.foregroundPermissions)
+                                permissionLauncher.launch(healthConnectDataSource.permissionsFor(mapping.recordType))
                             }
                         }
                     )

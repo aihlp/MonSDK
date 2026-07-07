@@ -1,10 +1,12 @@
 package com.medmonitoring.program.mood
 
 import com.medmonitoring.core.analytics.AdherenceRule
+import com.medmonitoring.core.analytics.AnomalyRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagCombinationRule
 import com.medmonitoring.core.analytics.FrequentTagRule
 import com.medmonitoring.core.analytics.MetricByTagRule
+import com.medmonitoring.core.analytics.TrendRule
 import com.medmonitoring.core.config.HealthContextCatalog
 import com.medmonitoring.core.domain.model.*
 import com.medmonitoring.core.premium.PremiumConfig
@@ -295,7 +297,11 @@ object MoodDefinitions {
             MetricByTagRule("mood", "unhealthy"),
             MetricByTagRule("energy", "healthy"),
             MetricByTagRule("energy", "unhealthy"),
-            MetricByTagRule("energy", "symptoms")
+            MetricByTagRule("energy", "symptoms"),
+            TrendRule("mood"),
+            TrendRule("energy"),
+            AnomalyRule("mood"),
+            AnomalyRule("energy")
         ),
         dashboardMetricOrder = listOf("dashboard_avg_mood", "dashboard_avg_energy", "dashboard_records")
     )

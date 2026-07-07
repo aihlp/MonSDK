@@ -56,7 +56,7 @@
     <string name="ai_mode_basic_selected">L\'analyse IA est distincte des analyses de base. Le mode de base est sélectionné ; l\'analyse IA nécessite un modèle local installé.</string>
     <string name="ai_local_model_not_installed">Aucun modèle local n\'est installé. L\'analyse de base reste disponible : %1$d enregistrements, niveau %2$s.</string>
     <string name="ai_model_not_in_registry">Le modèle %1$s n\'est pas présent dans le registre actuel.</string>
-    <string name="ai_local_model_missing_details">L\'analyse avancée nécessite un modèle local : %1$s. Dépôt public : %2$s. Les modèles publics Hugging Face ne nécessitent pas de clé API. Taille d\'environ %3$d Mo, RAM %4$d-%5$d Go.</string>
+    <string name="ai_local_model_missing_details">L\'analyse avancée nécessite un modèle local : %1$s. Ouvrez les Parametres (icone d\'engrenage, en haut a droite) pour le telecharger. Dépôt public : %2$s. Les modèles publics Hugging Face ne nécessitent pas de clé API. Taille d\'environ %3$d Mo, RAM %4$d-%5$d Go.</string>
     <string name="ai_model_generation_failed">Le modèle local est installé, mais le runtime GGUF n\'a pas pu générer de réponse. L\'analyse de base a été conservée séparément.</string>
     <string name="ai_model_invalid_format">Le modèle a renvoyé un format non valide. La sortie brute est masquée et l\'analyse de base reste en repli.</string>
     <string name="ai_question_empty">La question est vide.</string>
@@ -220,15 +220,31 @@
     <string name="finding_combination">Combinaison fréquente</string>
     <string name="finding_comparison">%1$s avec %2$s</string>
     <string name="finding_extreme">%1$s %2$s enregistré</string>
+    <string name="finding_trend">Tendance de %1$s</string>
+    <string name="finding_anomaly">Valeur inhabituelle de %1$s</string>
+    <string name="finding_doctor_recommendation">Pensez à en parler à votre médecin</string>
     <string name="msg_adherence">%1$d%% des prises de médicaments ont été marquées comme %2$s.</string>
     <string name="msg_frequent">%1$s est apparu dans %2$d entrées sur %3$d.</string>
     <string name="msg_combination">%1$s sont apparus ensemble dans %2$d entrées.</string>
     <string name="msg_comparison">La moyenne de %1$s était de %2$d %3$s contre %4$d %3$s pour %5$s.</string>
+    <string name="msg_tag_shift">Les jours de %1\$s, %2\$s était en moyenne de %3\$d%4\$s contre votre moyenne habituelle de %5\$d%4\$s.</string>
+    <string name="msg_trend">%1$s %2$s %3$d%4$s depuis %5$d%4$s.</string>
+    <string name="trend_rose">a augmente a</string>
+    <string name="trend_fell">a diminue a</string>
+    <string name="trend_same">est reste a</string>
+    <string name="msg_anomaly">Votre derniere valeur de %1$s etait de %2$d%3$s, inhabituelle par rapport a votre valeur typique de %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">Les tendances recentes de vos donnees pourraient meriter d etre discutees avec un professionnel de sante.</string>
     <string name="msg_extreme">%1$s %2$s était de %3$d %4$s.</string>
     <string name="basis_meds">Basé sur %1$d prises de médicaments.</string>
     <string name="basis_records">Basé sur %1$d entrées.</string>
     <string name="basis_comparison">Basé sur %1$d entrées %2$s et %3$d entrées %4$s.</string>
+    <string name="basis_tag_shift">Basé sur %1\$d jours de %2\$s et %3\$d autres entrées.</string>
+    <string name="basis_trend">Base sur vos %1$d dernieres entrees par rapport aux %2$d precedentes.</string>
+    <string name="basis_doctor_recommendation">Base sur %1$d schema(s) signale(s) dans vos donnees recentes.</string>
+    <string name="anomaly_typical">Habituel</string>
+    <string name="confidence_early_pattern">Tendance précoce : la fiabilité augmentera avec plus de données.</string>
     <string name="tagged">Étiqueté</string>
+    <string name="overall_average">Général</string>
     <string name="avg">Moy</string>
     <string name="lowest">Minimum</string>
     <string name="highest">Maximum</string>
@@ -297,7 +313,6 @@
     <string name="ai_runtime_unavailable">indisponible, aucun runtime IA local n\'est inclus par défaut</string>
     <string name="ai_models_title">Modèles GGUF locaux</string>
     <string name="ai_models_intro">Choisissez un modèle. Qwen2.5 0.5B est l\'option de debug pour le premier téléchargement → chargement → vérification JSON.</string>
-    <string name="ai_hf_no_key">Les modèles Qwen publics n\'ont pas besoin de clé API Hugging Face.</string>
     <string name="ai_model_specs">%1$d Mo · RAM %2$d-%3$d Go</string>
     <string name="ai_low_ram_warning">Sur les appareils moins puissants, ce modèle peut générer lentement ou manquer de mémoire.</string>
     <string name="ai_download">Télécharger</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">Quel est votre objectif principal de suivi de l\'humeur ?</string>
     <string name="ai_question_mood_treatment">Utilisez-vous des médicaments, une thérapie, des compléments ou une autre routine qui affecte l\'humeur ?</string>
     <string name="ai_question_mood_triggers">Quels déclencheurs liés au stress, au sommeil, à l\'alimentation, à l\'activité, aux symptômes ou aux émotions souhaitez-vous suivre ?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Exercice de gestion du stress</string>
+    <string name="ai_scenario_mood_ask_doctor">Demander a mon medecin</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Demander a mon medecin</string>
+    <string name="ai_scenario_diabetes_offer_meal">Suggerer un repas</string>
+    <string name="ai_scenario_bp_ask_doctor">Demander a mon medecin</string>
+    <string name="ai_scenario_bp_offer_exercise">Suggerer un exercice</string>
     <string name="ai_rec_desc_symptom_risk">Action recommandée : %1$s et envisagez de contacter un médecin si cela se répète, s\'aggrave ou apparaît avec des lectures dangereuses. Pourquoi : %2$s</string>
     <string name="ai_status_available">Non téléchargé</string>
     <string name="ai_status_downloading_badge">Téléchargement</string>

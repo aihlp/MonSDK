@@ -2,8 +2,13 @@ package com.medmonitoring
 
 import com.medmonitoring.core.analytics.AdherenceRule
 import com.medmonitoring.core.analytics.AnalyticsEngine
+import com.medmonitoring.core.analytics.AnomalyRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagRule
+import com.medmonitoring.core.analytics.MetricByTagRule
+import com.medmonitoring.core.analytics.TrendRule
+import com.medmonitoring.core.domain.model.FindingSeverity
+import java.time.temporal.ChronoUnit
 import com.medmonitoring.core.domain.model.AnalysisLevel
 import com.medmonitoring.core.domain.model.AnalyticsThresholds
 import com.medmonitoring.core.domain.model.ActionConfig
@@ -131,7 +136,12 @@ class AnalyticsRefactorTest {
     }
 
     @Test
-    fun dimensionSeverityComesFromAnalyticsSchemaRoleNotGroupName() {
+    fun frequentTagFindingsAreNeutralRegardlessOfDimensionRole() {
+        // FrequentTagRule reports occurrence counts, not correlations - a Harmful-role tag's
+        // frequency is a fact ("this was logged N times"), not evidence it actually moves any
+        // metric. Coloring that Risk from role alone would put a danger badge on data with zero
+        // statistical backing. Risk/Positive severity is reserved for findings with real evidence
+        // (MetricByTagRule's Confidence Score, AdherenceRule's ratio, ExtremeValueRule's threshold).
         val schema = ProgramAnalyticsSchema(
             metrics = emptyList(),
             actions = emptyList(),
@@ -152,7 +162,172 @@ class AnalyticsRefactorTest {
 
         val analytics = AnalyticsEngine().calculate(records, schema)
 
-        assertEquals(com.medmonitoring.core.domain.model.FindingSeverity.Risk, analytics.allFindings.first().severity)
+        assertEquals(com.medmonitoring.core.domain.model.FindingSeverity.Neutral, analytics.allFindings.first().severity)
+    }
+
+    @Test
+    fun moderateConfidenceCorrelationsAreSurfacedAsEarlySignalsNotWithheld() {
+        // Withholding a real-but-uncertain pattern is its own failure mode - as unhelpful to a
+        // patient as showing noise dressed up as certainty. At realistic small-N app usage (14
+        // records total, matching real on-device data), a clean, fully-separated effect should still
+        // surface - just labeled as an early signal (Neutral severity, confidence in the MODERATE
+        // band) rather than hidden because the sample is too small to assert it with full confidence.
+        val schema = ProgramAnalyticsSchema(
+            metrics = listOf(MetricSpec("glucose", "Glucose", "mmol/L", meaningfulDifference = 1.0)),
+            actions = emptyList(),
+            tagGroups = listOf(DimensionSpec("time_of_day", "Time of day", role = DimensionRole.System)),
+            rules = listOf(MetricByTagRule("glucose", "time_of_day")),
+            thresholds = AnalyticsThresholds(minRecordsForFindings = 3, minGroupSizeForComparison = 3)
+        )
+        val records = (1..5).map { index ->
+            UserRecord(
+                id = "evening-$index",
+                programId = "test",
+                timestamp = Instant.now(),
+                measurements = listOf(Measurement("glucose", 9.0, "mmol/L")),
+                dimensions = listOf(RecordDimension("time_of_day", "evening", "Evening")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        } + (1..9).map { index ->
+            UserRecord(
+                id = "morning-$index",
+                programId = "test",
+                timestamp = Instant.now(),
+                measurements = listOf(Measurement("glucose", 6.0, "mmol/L")),
+                dimensions = listOf(RecordDimension("time_of_day", "morning", "Morning")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        }
+
+        val analytics = AnalyticsEngine().calculate(records, schema)
+
+        val finding = analytics.allFindings.firstOrNull { it.sourceRuleId == "glucose_by_time_of_day" }
+        assertTrue("expected a moderate-confidence finding to be surfaced, not withheld", finding != null)
+        assertEquals(com.medmonitoring.core.domain.model.FindingSeverity.Neutral, finding!!.severity)
+        assertTrue(finding.confidence != null)
+        assertTrue(finding.confidence!! >= 0.15 && finding.confidence!! < 0.35)
+    }
+
+    @Test
+    fun trendRuleDetectsAWorseningMetricOverTimeWithEnoughDataForStrongConfidence() {
+        // The tag-comparison rules partition by tag, never by chronology - they cannot see a metric
+        // gradually getting worse over time, which is the single most important chronic-disease signal.
+        // 18 earlier records at 120, then 12 recent records at 145 (full separation, N=30) should clear
+        // STRONG_CONFIDENCE_THRESHOLD and be asserted as Risk, not just an early signal.
+        val schema = ProgramAnalyticsSchema(
+            metrics = listOf(MetricSpec("systolic", "SYS", "mmHg", meaningfulDifference = 5.0, dangerousHigh = 180.0)),
+            actions = emptyList(),
+            tagGroups = emptyList(),
+            rules = listOf(TrendRule("systolic")),
+            thresholds = AnalyticsThresholds(minRecordsForFindings = 5, minGroupSizeForComparison = 3)
+        )
+        val base = Instant.parse("2026-01-01T00:00:00Z")
+        val records = (1..18).map { index ->
+            UserRecord(
+                id = "early-$index",
+                programId = "test",
+                timestamp = base.plus(index.toLong(), ChronoUnit.HOURS),
+                measurements = listOf(Measurement("systolic", 120.0, "mmHg")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        } + (1..12).map { index ->
+            UserRecord(
+                id = "recent-$index",
+                programId = "test",
+                timestamp = base.plus(18L + index, ChronoUnit.HOURS),
+                measurements = listOf(Measurement("systolic", 145.0, "mmHg")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        }
+
+        val analytics = AnalyticsEngine().calculate(records, schema)
+
+        val trend = analytics.allFindings.firstOrNull { it.sourceRuleId == "trend_systolic" }
+        assertTrue("expected a trend finding to be surfaced", trend != null)
+        assertEquals(FindingSeverity.Risk, trend!!.severity)
+        assertTrue(trend.confidence != null && trend.confidence!! >= 0.35)
+    }
+
+    @Test
+    fun anomalyRuleFlagsALatestRecordFarOutsideThePatientsOwnNormalRange() {
+        // ExtremeValueRule only catches values past a fixed clinical threshold dangerous for anyone.
+        // This catches a value that's dangerous/unusual FOR THIS PATIENT even if it never crosses that
+        // fixed line - a stable history around 120 followed by a single reading of 170 is exactly the
+        // "anomaly" case naive tag-based comparisons can't see.
+        val schema = ProgramAnalyticsSchema(
+            metrics = listOf(MetricSpec("systolic", "SYS", "mmHg", meaningfulDifference = 5.0, dangerousHigh = 180.0)),
+            actions = emptyList(),
+            tagGroups = emptyList(),
+            rules = listOf(AnomalyRule("systolic")),
+            thresholds = AnalyticsThresholds(minRecordsForFindings = 5)
+        )
+        val base = Instant.parse("2026-01-01T00:00:00Z")
+        val historyValues = listOf(118.0, 122.0, 119.0, 121.0, 120.0, 123.0, 117.0, 124.0, 120.0)
+        val records = historyValues.mapIndexed { index, value ->
+            UserRecord(
+                id = "history-$index",
+                programId = "test",
+                timestamp = base.plus(index.toLong(), ChronoUnit.HOURS),
+                measurements = listOf(Measurement("systolic", value, "mmHg")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        } + UserRecord(
+            id = "spike",
+            programId = "test",
+            timestamp = base.plus(historyValues.size.toLong(), ChronoUnit.HOURS),
+            measurements = listOf(Measurement("systolic", 170.0, "mmHg")),
+            quality = DataQuality(),
+            source = RecordSource(SourceType.MANUAL)
+        )
+
+        val analytics = AnalyticsEngine().calculate(records, schema)
+
+        val anomaly = analytics.allFindings.firstOrNull { it.sourceRuleId == "anomaly_systolic" }
+        assertTrue("expected an anomaly finding to be surfaced", anomaly != null)
+        assertEquals(FindingSeverity.Risk, anomaly!!.severity)
+    }
+
+    @Test
+    fun doctorRecommendationSurfacesAsTopFindingWhenAClinicalTriggerFires() {
+        // The explicit "you should recommend the user see a doctor" signal: when a real clinical
+        // trigger (here, a personal-baseline anomaly) is present, a dedicated advisory finding should
+        // appear and be sorted above every other finding, not buried in the list.
+        val schema = ProgramAnalyticsSchema(
+            metrics = listOf(MetricSpec("systolic", "SYS", "mmHg", meaningfulDifference = 5.0, dangerousHigh = 180.0)),
+            actions = emptyList(),
+            tagGroups = emptyList(),
+            rules = listOf(AnomalyRule("systolic")),
+            thresholds = AnalyticsThresholds(minRecordsForFindings = 5)
+        )
+        val base = Instant.parse("2026-01-01T00:00:00Z")
+        val historyValues = listOf(118.0, 122.0, 119.0, 121.0, 120.0, 123.0, 117.0, 124.0, 120.0)
+        val records = historyValues.mapIndexed { index, value ->
+            UserRecord(
+                id = "history-$index",
+                programId = "test",
+                timestamp = base.plus(index.toLong(), ChronoUnit.HOURS),
+                measurements = listOf(Measurement("systolic", value, "mmHg")),
+                quality = DataQuality(),
+                source = RecordSource(SourceType.MANUAL)
+            )
+        } + UserRecord(
+            id = "spike",
+            programId = "test",
+            timestamp = base.plus(historyValues.size.toLong(), ChronoUnit.HOURS),
+            measurements = listOf(Measurement("systolic", 170.0, "mmHg")),
+            quality = DataQuality(),
+            source = RecordSource(SourceType.MANUAL)
+        )
+
+        val analytics = AnalyticsEngine().calculate(records, schema)
+
+        assertEquals("clinical_escalation", analytics.allFindings.first().type)
+        assertEquals(FindingSeverity.Risk, analytics.allFindings.first().severity)
     }
 
     @Test

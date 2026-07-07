@@ -167,21 +167,37 @@
     <string name="finding_combination">Частое сочетание</string>
     <string name="finding_comparison">%1$s при %2$s</string>
     <string name="finding_extreme">Записан %1$s %2$s</string>
+    <string name="finding_trend">Тенденция %1$s</string>
+    <string name="finding_anomaly">Необычное значение %1$s</string>
+    <string name="finding_doctor_recommendation">Стоит обсудить это с врачом</string>
 
     <!-- Finding Messages -->
     <string name="msg_adherence">%1$d%% записей о приеме лекарств отмечены как %2$s.</string>
     <string name="msg_frequent">%1$s встречается в %2$d из %3$d записей.</string>
     <string name="msg_combination">%1$s встречаются вместе в %2$d записях.</string>
     <string name="msg_comparison">Среднее %1$s было %2$d %3$s против %4$d %3$s при %5$s.</string>
+    <string name="msg_tag_shift">В дни с тегом «%1$s» среднее значение %2$s составило %3$d%4$s против обычных %5$d%4$s.</string>
+    <string name="msg_trend">%1$s %2$s %3$d%4$s с %5$d%4$s.</string>
+    <string name="trend_rose">выросло до</string>
+    <string name="trend_fell">снизилось до</string>
+    <string name="trend_same">осталось на уровне</string>
+    <string name="msg_anomaly">Ваше последнее значение %1$s составило %2$d%3$s, необычно по сравнению с обычным %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">Недавние закономерности в ваших данных стоит обсудить с врачом.</string>
     <string name="msg_extreme">%1$s %2$s составил %3$d %4$s.</string>
 
     <!-- Basis Labels -->
     <string name="basis_meds">На основе %1$d записей о лекарствах.</string>
     <string name="basis_records">На основе %1$d записей.</string>
     <string name="basis_comparison">На основе %1$d записей «%2$s» и %3$d записей «%4$s».</string>
+    <string name="basis_tag_shift">На основе %1$d дней с тегом «%2$s» и %3$d остальных записей.</string>
+    <string name="basis_trend">На основе последних %1$d записей по сравнению с предыдущими %2$d.</string>
+    <string name="basis_doctor_recommendation">На основе %1$d отмеченных закономерностей в ваших последних данных.</string>
+    <string name="anomaly_typical">Обычно</string>
+    <string name="confidence_early_pattern">Ранняя закономерность — точность вырастет с накоплением данных.</string>
 
     <!-- Generic Labels -->
     <string name="tagged">С тегами</string>
+    <string name="overall_average">В целом</string>
     <string name="avg">Ср.</string>
     <string name="lowest">Мин.</string>
     <string name="highest">Макс.</string>
@@ -310,7 +326,7 @@
     <string name="ai_mode_basic_selected">ИИ-анализ отделен от базовой аналитики. Выбран базовый режим; для ИИ-анализа нужна установленная локальная модель.</string>
     <string name="ai_local_model_not_installed">Локальная модель не установлена. Базовый анализ по-прежнему доступен: %1$d записей, уровень %2$s.</string>
     <string name="ai_model_not_in_registry">Модель %1$s отсутствует в текущем реестре.</string>
-    <string name="ai_local_model_missing_details">Для расширенного анализа нужна локальная модель: %1$s. Публичный репозиторий: %2$s. Публичным моделям Hugging Face API-ключ не нужен. Размер около %3$d МБ, RAM %4$d-%5$d ГБ.</string>
+    <string name="ai_local_model_missing_details">Для расширенного анализа нужна локальная модель: %1$s. Откройте Настройки (значок шестерёнки вверху справа), чтобы скачать её. Публичный репозиторий: %2$s. Публичным моделям Hugging Face API-ключ не нужен. Размер около %3$d МБ, RAM %4$d-%5$d ГБ.</string>
     <string name="ai_model_generation_failed">Локальная модель установлена, но среда GGUF не смогла сгенерировать ответ. Базовый анализ был сохранен отдельно.</string>
     <string name="ai_model_invalid_format">Модель вернула неверный формат. Необработанный вывод скрыт, и базовый анализ остается в качестве резервного.</string>
     <string name="ai_question_empty">Вопрос пуст.</string>
@@ -490,4 +506,12 @@
     <string name="ai_question_cycle_tracking">Отслеживать контекст цикла, когда он доступен?</string>
     <string name="ai_question_mood_treatment">Используете ли вы лекарства, терапию, добавки или другой режим, который влияет на настроение?</string>
     <string name="ai_question_mood_triggers">Какие триггеры стресса, сна, питания, активности, симптомов или эмоций вы хотите отслеживать?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Упражнение для снятия стресса</string>
+    <string name="ai_scenario_mood_ask_doctor">Спросить врача</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Спросить врача</string>
+    <string name="ai_scenario_diabetes_offer_meal">Предложить блюдо</string>
+    <string name="ai_scenario_bp_ask_doctor">Спросить врача</string>
+    <string name="ai_scenario_bp_offer_exercise">Предложить упражнение</string>
 </resources>

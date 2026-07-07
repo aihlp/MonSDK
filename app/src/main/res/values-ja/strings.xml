@@ -122,15 +122,31 @@
     <string name="finding_combination">頻繁な組み合わせ</string>
     <string name="finding_comparison">%2$s時の%1$s</string>
     <string name="finding_extreme">極端な%1$s %2$sを記録</string>
+    <string name="finding_trend">%1$sの推移</string>
+    <string name="finding_anomaly">異常な%1$sの値</string>
+    <string name="finding_doctor_recommendation">医師に相談することを検討してください</string>
     <string name="msg_adherence">服薬記録の%1$d%%が%2$sとしてマークされています。</string>
     <string name="msg_frequent">%1$sは%3$d件の記録中%2$d件で見られました。</string>
     <string name="msg_combination">%1$sは%2$d件の記録で同時に見られました。</string>
     <string name="msg_comparison">%1$sの平均は、%5$sの%4$d %3$sに対して%2$d %3$sでした。</string>
+    <string name="msg_tag_shift">%1$sの日は%2$sの平均が%3$d%4$sで、通常の%5$d%4$sと異なります。</string>
+    <string name="msg_trend">%1$sは%5$d%4$sから%3$d%4$sに%2$s。</string>
+    <string name="trend_rose">上昇して</string>
+    <string name="trend_fell">低下して</string>
+    <string name="trend_same">変わらず</string>
+    <string name="msg_anomaly">最新の%1$sは%2$d%3$sで、通常の%4$d%3$sと比べて異常です。</string>
+    <string name="msg_doctor_recommendation">最近のデータのパターンについて、医療専門家に相談することをお勧めします。</string>
     <string name="msg_extreme">%1$s %2$sは%3$d %4$sでした。</string>
     <string name="basis_meds">%1$d件の服薬記録に基づきます。</string>
     <string name="basis_records">%1$d件の記録に基づきます。</string>
     <string name="basis_comparison">%1$d件の%2$s記録と%3$d件の%4$s記録に基づきます。</string>
+    <string name="basis_tag_shift">%2$sの日が%1$d日、その他の記録が%3$d件に基づきます。</string>
+    <string name="basis_trend">直近の%1$d件の記録とその前の%2$d件を基にしています。</string>
+    <string name="basis_doctor_recommendation">最近のデータで検出された%1$d件のパターンに基づきます。</string>
+    <string name="anomaly_typical">通常</string>
+    <string name="confidence_early_pattern">初期パターンです。データが増えると信頼度が上がります。</string>
     <string name="tagged">タグ付き</string>
+    <string name="overall_average">全体</string>
     <string name="avg">平均</string>
     <string name="lowest">最小</string>
     <string name="highest">最大</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">利用不可（デフォルトではローカルAIランタイムは同梱されていません）</string>
     <string name="ai_models_title">ローカルGGUFモデル</string>
     <string name="ai_models_intro">モデルを選択してください。Qwen2.5 0.5Bは、最初のダウンロード → 読み込み → JSONチェック用のデバッグオプションです。</string>
-    <string name="ai_hf_no_key">公開されているQwenモデルにはHugging FaceのAPIキーは不要です。</string>
     <string name="ai_model_specs">%1$d MB ・ RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">性能の低いデバイスでは、生成に時間がかかったり、メモリ不足になったりする場合があります。</string>
     <string name="ai_download">ダウンロード</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">AI分析は基本分析とは別です。基本モードが選択されています。AI分析にはローカルモデルのインストールが必要です。</string>
     <string name="ai_local_model_not_installed">ローカルモデルがインストールされていません。基本分析は利用可能です: %1$d件の記録、レベル %2$s。</string>
     <string name="ai_model_not_in_registry">モデル %1$s は現在のレジストリに存在しません。</string>
-    <string name="ai_local_model_missing_details">高度な分析にはローカルモデルが必要です: %1$s。公開リポジトリ: %2$s. 公開されているHugging FaceモデルにAPIキーは不要です。サイズは約 %3$d MB、RAM %4$d〜%5$d GB。</string>
+    <string name="ai_local_model_missing_details">高度な分析にはローカルモデルが必要です: %1$s。公開リポジトリ: %2$s. ダウンロードするには設定（右上の歯車アイコン）を開いてください。 公開されているHugging FaceモデルにAPIキーは不要です。サイズは約 %3$d MB、RAM %4$d〜%5$d GB。</string>
     <string name="ai_model_generation_failed">ローカルモデルはインストールされていますが、GGUFランタイムで回答を生成できませんでした。基本分析のみ保持されます。</string>
     <string name="ai_model_invalid_format">モデルが無効な形式を返しました。生出力は非表示になり、基本分析がフォールバックとして残ります。</string>
     <string name="ai_question_empty">質問が空です。</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">あなたの主な気分追跡の目標は何ですか？</string>
     <string name="ai_question_mood_treatment">薬、療法、サプリメント、または気分に影響を与えるその他のルーチンを使用していますか？</string>
     <string name="ai_question_mood_triggers">ストレス、睡眠、食事、活動、症状、または感情のトリガーのうち、どれを追跡したいですか？</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">対処エクササイズ</string>
+    <string name="ai_scenario_mood_ask_doctor">医師に相談する</string>
+    <string name="ai_scenario_diabetes_ask_doctor">医師に相談する</string>
+    <string name="ai_scenario_diabetes_offer_meal">食事を提案する</string>
+    <string name="ai_scenario_bp_ask_doctor">医師に相談する</string>
+    <string name="ai_scenario_bp_offer_exercise">運動を提案する</string>
     <string name="ai_rec_desc_symptom_risk">推奨されるアクション：%1$s。症状が繰り返される、悪化する、または危険な測定値とともに現れる場合は、医師への相談を検討してください。理由：%2$s</string>
     <string name="ai_status_available">未ダウンロード</string>
     <string name="ai_status_downloading_badge">ダウンロード中</string>

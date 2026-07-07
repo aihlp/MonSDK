@@ -76,6 +76,15 @@ class AiChatRepository @Inject constructor(
     }
 
     suspend fun startOnboarding() {
+        // A local model must be installed before personalization is useful - without one, every
+        // anamnesis answer just sits unused (the chat falls back to basic, non-AI analysis, which
+        // doesn't read profile facts at all). Asking the setup questions first left users who had
+        // never installed a model with no indication that a model was needed or how to get one.
+        val hasReadyModel = db.aiModelDao().getModels().any { it.status == AiModelStatus.READY.name && it.localPath != null }
+        if (!hasReadyModel) {
+            addAssistant("status", localModelMissingText())
+            return
+        }
         addAssistant(
             type = "question",
             text = nextQuestionText(db.aiProfileFactDao().getFacts().map { it.key }.toSet())

@@ -7,24 +7,24 @@
       "applicationId": "com.flycode.bloodpressure",
       "program": "blood-pressure-monitor",
       "appName": "Blood pressure | Hypertension",
-      "versionCode": 300,
-      "versionName": "3.0"
+      "versionCode": 301,
+      "versionName": "3.1"
     },
     {
       "name": "glucose",
       "applicationId": "com.flycode.sugarlevel",
       "program": "diabetes-glucose-monitor",
       "appName": "Sugar Level | Diabetes Control",
-      "versionCode": 300,
-      "versionName": "3.0"
+      "versionCode": 301,
+      "versionName": "3.1"
     },
     {
       "name": "mood",
       "applicationId": "com.flycode.mood",
       "program": "mood-energy-monitor",
       "appName": "Mental Health Diary | Emotions",
-      "versionCode": 300,
-      "versionName": "3.0"
+      "versionCode": 301,
+      "versionName": "3.1"
     }
   ]
 }

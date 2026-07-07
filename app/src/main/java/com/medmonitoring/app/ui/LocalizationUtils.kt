@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.medmonitoring.app.R
+import com.medmonitoring.core.analytics.STRONG_CONFIDENCE_THRESHOLD
 import com.medmonitoring.core.domain.model.EmptyStateDefinition
 import com.medmonitoring.core.domain.model.FindingCardModel
 import com.medmonitoring.core.domain.model.GraphSeriesDefinition
@@ -75,9 +76,10 @@ fun String.localize(): String {
     return when (this) {
         "Healthy", "healthy" -> stringResource(R.string.group_healthy)
         "Unhealthy", "unhealthy" -> stringResource(R.string.group_unhealthy)
-        "Symptoms / Side effects", "symptoms" -> stringResource(R.string.group_symptoms)
-        "Other Medications", "other_medications" -> stringResource(R.string.group_other_medications)
+        "Symptoms / Side effects", "Symptoms", "symptoms" -> stringResource(R.string.group_symptoms)
+        "Other Medications", "Other medications", "other_medications" -> stringResource(R.string.group_other_medications)
         "Custom", "custom" -> stringResource(R.string.group_custom)
+        "Time of day", "time_of_day" -> stringResource(R.string.group_time_of_day)
         
         "Walking" -> stringResource(R.string.tag_walking)
         "Cardio" -> stringResource(R.string.tag_cardio)
@@ -141,6 +143,7 @@ fun String.localize(): String {
         "Highest" -> stringResource(R.string.highest)
         "Tagged" -> stringResource(R.string.tagged)
         "Other" -> stringResource(R.string.other)
+        "Overall" -> stringResource(R.string.overall_average)
 
         else -> {
             if (this.startsWith("Avg ")) {
@@ -240,17 +243,25 @@ fun FindingCardModel.localizedTitle(): String {
                 // here produced gibberish titles like "Other with Helpful" instead of "Energy with
                 // Helpful". The metric name only ever comes from the id, "{metricKey}_by_{group}".
                 val metric = id.substringBefore("_by_").localize()
-                val group = id.substringAfter("_by_").substringBefore("_")
-                    .replace("_", " ")
-                    .replaceFirstChar { it.uppercase() }
-                    .localize()
-                stringResource(R.string.finding_comparison, metric, group)
+                val groupKey = id.substringAfter("_by_").substringBefore("_")
+                val groupLabel = groupKey.replace("_", " ").replaceFirstChar { it.uppercase() }.localize()
+                stringResource(R.string.finding_comparison, metric, groupLabel)
             }
             "finding_extreme" -> {
                 val mode = if (id.startsWith("highest_")) stringResource(R.string.highest) else stringResource(R.string.lowest)
                 val metric = metrics.firstOrNull()?.localizedLabel() ?: id.substringAfter("_").localize()
                 stringResource(R.string.finding_extreme, mode, metric)
             }
+            "finding_tag_shift" -> {
+                // Unlike "finding_comparison" (group-level), this names the literal tag the engine
+                // found a shift for (e.g. "Alcohol") - that's free text with no translation key, so
+                // it's read verbatim from evidence rather than reconstructed/translated from the id.
+                val metric = sourceRuleId.substringBefore("_by_").localize()
+                val tag = metrics.firstOrNull { it.id.endsWith("_right") }?.label ?: title.substringAfter(" with ")
+                stringResource(R.string.finding_comparison, metric, tag)
+            }
+            "finding_trend" -> stringResource(R.string.finding_trend, id.removePrefix("trend_").localize())
+            "finding_anomaly" -> stringResource(R.string.finding_anomaly, id.removePrefix("anomaly_").localize())
             else -> localizedResource(key, title)
         }
     }
@@ -264,8 +275,9 @@ fun FindingCardModel.localizedTitle(): String {
         id.startsWith("frequent_combination_") -> stringResource(R.string.finding_combination)
         id.contains("_by_") -> {
             val metricPart = id.substringBefore("_by_").localize()
-            val groupPart = id.substringAfter("_by_").substringBefore("_").replace("_", " ").replaceFirstChar { it.uppercase() }.localize()
-            stringResource(R.string.finding_comparison, metricPart, groupPart)
+            val groupKey = id.substringAfter("_by_").substringBefore("_")
+            val groupLabel = groupKey.replace("_", " ").replaceFirstChar { it.uppercase() }.localize()
+            stringResource(R.string.finding_comparison, metricPart, groupLabel)
         }
         id.startsWith("highest_") || id.startsWith("lowest_") -> {
             val mode = if (id.startsWith("highest_")) stringResource(R.string.highest) else stringResource(R.string.lowest)
@@ -323,6 +335,59 @@ fun FindingCardModel.localizedMessage(): String {
                     metric?.unit.orEmpty()
                 )
             }
+            "msg_tag_shift" -> {
+                // Plain-language form instead of the stats-jargon "{group} average was X vs Y for
+                // {group}" template: names the metric and states tagged-vs-typical directly, so the
+                // sentence reads as a finding a patient can act on, not a comparison-table caption.
+                val right = metrics.firstOrNull { it.id.endsWith("_right") }
+                val left = metrics.firstOrNull { it.id.endsWith("_left") }
+                val metricLabel = id.substringBefore("_by_").localize()
+                if (right != null && left != null) {
+                    stringResource(
+                        R.string.msg_tag_shift,
+                        right.label,
+                        metricLabel,
+                        right.value.toIntOrNull() ?: 0,
+                        right.unit.orEmpty(),
+                        left.value.toIntOrNull() ?: 0
+                    )
+                } else {
+                    message
+                }
+            }
+            "msg_trend" -> {
+                val right = metrics.firstOrNull { it.id.endsWith("_right") } // recent window
+                val left = metrics.firstOrNull { it.id.endsWith("_left") } // earlier baseline
+                val metricLabel = id.removePrefix("trend_").localize()
+                if (right != null && left != null) {
+                    val recentValue = right.value.toIntOrNull() ?: 0
+                    val earlierValue = left.value.toIntOrNull() ?: 0
+                    val direction = when {
+                        recentValue > earlierValue -> stringResource(R.string.trend_rose)
+                        recentValue < earlierValue -> stringResource(R.string.trend_fell)
+                        else -> stringResource(R.string.trend_same)
+                    }
+                    stringResource(R.string.msg_trend, metricLabel, direction, recentValue, right.unit.orEmpty(), earlierValue)
+                } else {
+                    message
+                }
+            }
+            "msg_anomaly" -> {
+                val latest = metrics.firstOrNull { it.id.endsWith("_latest") }
+                val typical = metrics.firstOrNull { it.id.endsWith("_typical") }
+                val metricLabel = id.removePrefix("anomaly_").localize()
+                if (latest != null && typical != null) {
+                    stringResource(
+                        R.string.msg_anomaly,
+                        metricLabel,
+                        latest.value.toIntOrNull() ?: 0,
+                        latest.unit.orEmpty(),
+                        typical.value.toIntOrNull() ?: 0
+                    )
+                } else {
+                    message
+                }
+            }
             else -> localizedResource(key, message)
         }
     }
@@ -367,7 +432,23 @@ fun FindingCardModel.localizedMessage(): String {
 }
 
 @Composable
-fun FindingCardModel.localizedBasis(): String {
+fun FindingCardModel.localizedBasis(): String = baseLocalizedBasis() + confidenceQualifierSuffix()
+
+/**
+ * "Strong evidence" findings (confidence >= STRONG_CONFIDENCE_THRESHOLD) need no qualifier - the
+ * Risk/Positive badge already asserts it. Findings between MODERATE and STRONG are still shown
+ * (withholding a real pattern is its own failure mode) but are statistically uncertain, so the basis
+ * line says so explicitly rather than letting the numbers alone imply more certainty than they have.
+ */
+@Composable
+private fun FindingCardModel.confidenceQualifierSuffix(): String {
+    val value = confidence ?: return ""
+    if (value >= STRONG_CONFIDENCE_THRESHOLD) return ""
+    return " " + stringResource(R.string.confidence_early_pattern)
+}
+
+@Composable
+private fun FindingCardModel.baseLocalizedBasis(): String {
     basisKey?.let { key ->
         return when (key) {
             "basis_meds" -> stringResource(R.string.basis_meds, basis.recordCountFromBasis())
@@ -387,6 +468,20 @@ fun FindingCardModel.localizedBasis(): String {
                     basis
                 }
             }
+            "basis_tag_shift" -> {
+                val right = metrics.firstOrNull { it.id.endsWith("_right") }
+                val counts = Regex("(\\d+)").findAll(basis).mapNotNull { it.value.toIntOrNull() }.toList()
+                if (right != null && counts.size >= 2) {
+                    stringResource(R.string.basis_tag_shift, counts[0], right.label, counts[1])
+                } else {
+                    basis
+                }
+            }
+            "basis_trend" -> {
+                val counts = Regex("(\\d+)").findAll(basis).mapNotNull { it.value.toIntOrNull() }.toList()
+                if (counts.size >= 2) stringResource(R.string.basis_trend, counts[0], counts[1]) else basis
+            }
+            "basis_doctor_recommendation" -> stringResource(R.string.basis_doctor_recommendation, basis.recordCountFromBasis())
             else -> localizedResource(key, basis)
         }
     }

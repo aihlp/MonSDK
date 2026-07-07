@@ -122,15 +122,31 @@
     <string name="finding_combination">빈번한 조합</string>
     <string name="finding_comparison">%2$s 시 %1$s</string>
     <string name="finding_extreme">극단적인 %1$s %2$s 기록됨</string>
+    <string name="finding_trend">%1$s 추세</string>
+    <string name="finding_anomaly">비정상적인 %1$s 값</string>
+    <string name="finding_doctor_recommendation">의사와 상담하는 것을 고려하세요</string>
     <string name="msg_adherence">복약 기록의 %1$d%%가 %2$s(으)로 표시되었습니다.</string>
     <string name="msg_frequent">%1$s이(가) %3$d개의 기록 중 %2$d개에 나타났습니다.</string>
     <string name="msg_combination">%1$s이(가) %2$d개의 기록에 함께 나타났습니다.</string>
     <string name="msg_comparison">%1$s 평균은 %5$s의 %4$d %3$s에 비해 %2$d %3$s였습니다.</string>
+    <string name="msg_tag_shift">%1$s 태그가 있는 날에는 %2$s 평균이 %3$d%4$s로, 평소 %5$d%4$s와 달랐습니다.</string>
+    <string name="msg_trend">%1$s이(가) %5$d%4$s에서 %3$d%4$s(으)로 %2$s.</string>
+    <string name="trend_rose">상승하여</string>
+    <string name="trend_fell">하락하여</string>
+    <string name="trend_same">유지되어</string>
+    <string name="msg_anomaly">최근 %1$s 값은 %2$d%3$s로, 평소 %4$d%3$s에 비해 비정상적입니다.</string>
+    <string name="msg_doctor_recommendation">최근 데이터 패턴은 의료 전문가와 상담할 가치가 있을 수 있습니다.</string>
     <string name="msg_extreme">%1$s %2$s은(는) %3$d %4$s였습니다.</string>
     <string name="basis_meds">%1$d개의 복약 기록을 바탕으로 함.</string>
     <string name="basis_records">%1$d개의 기록을 바탕으로 함.</string>
     <string name="basis_comparison">%1$d개의 %2$s 기록과 %3$d개의 %4$s 기록을 바탕으로 함.</string>
+    <string name="basis_tag_shift">%2$s인 날 %1$d일과 기타 기록 %3$d건을 바탕으로 함.</string>
+    <string name="basis_trend">최근 %1$d개의 기록과 이전 %2$d개를 바탕으로 함.</string>
+    <string name="basis_doctor_recommendation">최근 데이터에서 표시된 %1$d개의 패턴을 바탕으로 함.</string>
+    <string name="anomaly_typical">평소</string>
+    <string name="confidence_early_pattern">초기 패턴입니다. 데이터가 늘어나면 신뢰도가 높아집니다.</string>
     <string name="tagged">태그됨</string>
+    <string name="overall_average">전체</string>
     <string name="avg">평균</string>
     <string name="lowest">최저</string>
     <string name="highest">최고</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">사용 불가(기본적으로 로컬 AI 런타임이 포함되어 있지 않음)</string>
     <string name="ai_models_title">로컬 GGUF 모델</string>
     <string name="ai_models_intro">모델을 선택하세요. Qwen2.5 0.5B는 초기 테스트용 디버그 옵션입니다.</string>
-    <string name="ai_hf_no_key">공개 Qwen 모델은 Hugging Face API 키가 필요하지 않습니다.</string>
     <string name="ai_model_specs">%1$d MB · RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">성능이 낮은 기기에서는 생성이 느리거나 메모리가 부족할 수 있습니다.</string>
     <string name="ai_download">다운로드</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">AI 분석은 기본 분석과 별개입니다. 기본 모드가 선택되었습니다. AI 분석을 위해 로컬 모델을 설치해야 합니다.</string>
     <string name="ai_local_model_not_installed">로컬 모델이 설치되지 않았습니다. 기본 분석은 가능합니다: %1$d개의 기록, %2$s 레벨.</string>
     <string name="ai_model_not_in_registry">%1$s 모델이 레지스트리에 없습니다.</string>
-    <string name="ai_local_model_missing_details">고급 분석을 위해 로컬 모델이 필요합니다: %1$s. 공개 저장소: %2$s. 공개 Hugging Face 모델은 API 키가 필요 없습니다. 크기 약 %3$d MB, RAM %4$d-%5$d GB.</string>
+    <string name="ai_local_model_missing_details">고급 분석을 위해 로컬 모델이 필요합니다: %1$s. 다운로드하려면 설정(오른쪽 상단 톱니바퀴 아이콘)을 여세요. 공개 저장소: %2$s. 공개 Hugging Face 모델은 API 키가 필요 없습니다. 크기 약 %3$d MB, RAM %4$d-%5$d GB.</string>
     <string name="ai_model_generation_failed">로컬 모델이 설치되었으나 응답을 생성할 수 없습니다. 기본 분석 결과만 유지됩니다.</string>
     <string name="ai_model_invalid_format">모델이 잘못된 형식을 반환했습니다. 생 데이터 출력은 숨겨지며 기본 분석이 폴백으로 유지됩니다.</string>
     <string name="ai_question_empty">질문이 비어 있습니다.</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">당신의 주요 기분 추적 목표는 무엇입니까?</string>
     <string name="ai_question_mood_treatment">기분에 영향을 미치는 약물, 요법, 보충제 또는 기타 루틴을 사용하고 계십니까?</string>
     <string name="ai_question_mood_triggers">어떤 스트레스, 수면, 음식, 활동, 증상 또는 감정 트리거를 추적하고 싶으십니까?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">대처 연습</string>
+    <string name="ai_scenario_mood_ask_doctor">의사에게 물어보기</string>
+    <string name="ai_scenario_diabetes_ask_doctor">의사에게 물어보기</string>
+    <string name="ai_scenario_diabetes_offer_meal">식사 추천받기</string>
+    <string name="ai_scenario_bp_ask_doctor">의사에게 물어보기</string>
+    <string name="ai_scenario_bp_offer_exercise">운동 추천받기</string>
     <string name="ai_rec_desc_symptom_risk">권장 조치: %1$s. 증상이 반복되거나 악화되거나 안전하지 않은 수치와 함께 나타나는 경우 의사와 상담하는 것을 고려하십시오. 이유: %2$s</string>
     <string name="ai_status_available">다운로드되지 않음</string>
     <string name="ai_status_downloading_badge">다운로드 중</string>

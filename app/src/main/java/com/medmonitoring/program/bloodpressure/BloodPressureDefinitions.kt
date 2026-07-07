@@ -1,11 +1,13 @@
 package com.medmonitoring.program.bloodpressure
 
 import com.medmonitoring.core.analytics.AdherenceRule
+import com.medmonitoring.core.analytics.AnomalyRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagCombinationRule
 import com.medmonitoring.core.analytics.FrequentTagRule
 import com.medmonitoring.core.analytics.MetricByActionStatusRule
 import com.medmonitoring.core.analytics.MetricByTagRule
+import com.medmonitoring.core.analytics.TrendRule
 import com.medmonitoring.core.domain.model.*
 import com.medmonitoring.core.config.HealthContextCatalog
 import com.medmonitoring.core.premium.PremiumConfig
@@ -606,7 +608,11 @@ object BloodPressureDefinitions {
             // No "lowest" rule: systolic has no dangerousLow configured (see comment above), so it
             // would never fire — registering it would just be another dead no-op.
             ExtremeValueRule(metricKey = "diastolic", mode = "highest"),
-            ExtremeValueRule(metricKey = "pulse", mode = "highest")
+            ExtremeValueRule(metricKey = "pulse", mode = "highest"),
+            TrendRule(metricKey = "systolic"),
+            TrendRule(metricKey = "diastolic"),
+            AnomalyRule(metricKey = "systolic"),
+            AnomalyRule(metricKey = "diastolic")
         ),
         dashboardMetricOrder = listOf(
             "dashboard_adherence",

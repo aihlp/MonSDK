@@ -122,15 +122,31 @@
     <string name="finding_combination">Veelvuldige combinatie</string>
     <string name="finding_comparison">%1$s met %2$s</string>
     <string name="finding_extreme">%1$s %2$s genoteerd</string>
+    <string name="finding_trend">%1$s-trend</string>
+    <string name="finding_anomaly">Ongewone %1$s-waarde</string>
+    <string name="finding_doctor_recommendation">Overweeg dit met je arts te bespreken</string>
     <string name="msg_adherence">%1$d%% van de medicatiemetingen was gemarkeerd als %2$s.</string>
     <string name="msg_frequent">%1$s kwam voor in %2$d van %3$d metingen.</string>
     <string name="msg_combination">%1$s kwamen samen voor in %2$d metingen.</string>
     <string name="msg_comparison">Gemiddelde %1$s was %2$d %3$s vs %4$d %3$s voor %5$s.</string>
+    <string name="msg_tag_shift">Op %1$s-dagen was het gemiddelde van %2$s %3$d%4$s tegenover je gebruikelijke %5$d%4$s.</string>
+    <string name="msg_trend">%1$s %2$s %3$d%4$s vanaf %5$d%4$s.</string>
+    <string name="trend_rose">steeg naar</string>
+    <string name="trend_fell">daalde naar</string>
+    <string name="trend_same">bleef op</string>
+    <string name="msg_anomaly">Je laatste %1$s-waarde was %2$d%3$s - ongewoon vergeleken met je gebruikelijke %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">Recente patronen in je gegevens kunnen het waard zijn om met een zorgverlener te bespreken.</string>
     <string name="msg_extreme">%1$s %2$s was %3$d %4$s.</string>
     <string name="basis_meds">Gebaseerd op %1$d medicatiemetingen.</string>
     <string name="basis_records">Gebaseerd op %1$d metingen.</string>
     <string name="basis_comparison">Gebaseerd op %1$d %2$s en %3$d %4$s metingen.</string>
+    <string name="basis_tag_shift">Gebaseerd op %1$d %2$s-dagen en %3$d overige metingen.</string>
+    <string name="basis_trend">Gebaseerd op je laatste %1$d metingen versus je vorige %2$d.</string>
+    <string name="basis_doctor_recommendation">Gebaseerd op %1$d gemarkeerde patro(o)n(en) in je recente gegevens.</string>
+    <string name="anomaly_typical">Gebruikelijk</string>
+    <string name="confidence_early_pattern">Vroeg patroon — de betrouwbaarheid groeit met meer gegevens.</string>
     <string name="tagged">Gelabeld</string>
+    <string name="overall_average">Algemeen</string>
     <string name="avg">Gem</string>
     <string name="lowest">Laagste</string>
     <string name="highest">Hoogste</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">niet beschikbaar, er is standaard geen lokale AI-runtime meegeleverd</string>
     <string name="ai_models_title">Lokale GGUF-modellen</string>
     <string name="ai_models_intro">Kies een model. Qwen2.5 0.5B is de debug-optie voor de eerste download → laden → JSON-controle.</string>
-    <string name="ai_hf_no_key">Openbare Qwen-modellen hebben geen Hugging Face API-sleutel nodig.</string>
     <string name="ai_model_specs">%1$d MB · RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">Op zwakkere apparaten kan dit model traag genereren of kan het geheugen opraken.</string>
     <string name="ai_download">Downloaden</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">AI-analyse staat los van basisanalyses. Basismodus is geselecteerd; AI-analyse vereist een geïnstalleerd lokaal model.</string>
     <string name="ai_local_model_not_installed">Er is geen lokaal model geïnstalleerd. Basisanalyse is nog steeds beschikbaar: %1$d metingen, %2$s niveau.</string>
     <string name="ai_model_not_in_registry">Model %1$s is niet aanwezig in het huidige register.</string>
-    <string name="ai_local_model_missing_details">Geavanceerde analyse vereist een lokaal model: %1$s. Publieke repository: %2$s. Publieke Hugging Face-modellen hebben geen API-sleutel nodig. Grootte ongeveer %3$d MB, RAM %4$d-%5$d GB.</string>
+    <string name="ai_local_model_missing_details">Geavanceerde analyse vereist een lokaal model: %1$s. Open Instellingen (tandwielpictogram, rechtsboven) om het te downloaden. Publieke repository: %2$s. Publieke Hugging Face-modellen hebben geen API-sleutel nodig. Grootte ongeveer %3$d MB, RAM %4$d-%5$d GB.</string>
     <string name="ai_model_generation_failed">Het lokale model is geïnstalleerd, maar de GGUF-runtime kon geen antwoord genereren. Basisanalyse is apart behouden.</string>
     <string name="ai_model_invalid_format">Het model retourneerde een ongeldig formaat. Ruwe output is verborgen en basisanalyse blijft als fallback.</string>
     <string name="ai_question_empty">Vraag is leeg.</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">Wat is uw belangrijkste doel voor het bijhouden van uw stemming?</string>
     <string name="ai_question_mood_treatment">Gebruikt u medicatie, therapie, supplementen of een andere routine die uw stemming beïnvloedt?</string>
     <string name="ai_question_mood_triggers">Welke triggers voor stress, slaap, voeding, activiteit, symptomen of emoties wilt u bijhouden?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Copingoefening</string>
+    <string name="ai_scenario_mood_ask_doctor">Mijn arts vragen</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Mijn arts vragen</string>
+    <string name="ai_scenario_diabetes_offer_meal">Maaltijd voorstellen</string>
+    <string name="ai_scenario_bp_ask_doctor">Mijn arts vragen</string>
+    <string name="ai_scenario_bp_offer_exercise">Oefening voorstellen</string>
     <string name="ai_rec_desc_symptom_risk">Aanbevolen actie: %1$s en overweeg contact op te nemen met een arts als het zich herhaalt, verergert of optreedt bij onveilige metingen. Waarom: %2$s</string>
     <string name="ai_status_available">Niet gedownload</string>
     <string name="ai_status_downloading_badge">Downloaden</string>

@@ -86,7 +86,13 @@ class BloodPressureAnalyticsTest {
     }
 
     @Test
-    fun symptomAndUnhealthyFindingsAreRiskColoredByAnalyticsResult() {
+    fun frequentTagFindingsAreAlwaysNeutralRegardlessOfDimensionRole() {
+        // FrequentTagRule reports occurrence counts, not correlations - a tag's DimensionRole
+        // (Symptom/Harmful/Helpful) describes what kind of thing it IS, not whether it's been shown
+        // to actually move any metric. Coloring a bare frequency count Risk/Positive (the old
+        // behavior) put a danger badge on data with zero statistical backing - exactly the
+        // "pretending to be analysis" problem the Confidence Score engine (MetricByTagRule) exists to
+        // solve. Risk/Positive is now reserved for findings backed by real evidence.
         val records = (1..5).map {
             record(
                 id = "r$it",
@@ -101,9 +107,9 @@ class BloodPressureAnalyticsTest {
 
         val analytics = AnalyticsEngine().calculate(records, BloodPressureDefinitions.analyticsConfig)
 
-        assertEquals(FindingSeverity.Risk, analytics.findings.first { it.sourceRuleId == "frequent_tag_symptoms" }.severity)
-        assertEquals(FindingSeverity.Risk, analytics.findings.first { it.sourceRuleId == "frequent_tag_unhealthy" }.severity)
-        assertEquals(FindingSeverity.Positive, analytics.findings.first { it.sourceRuleId == "frequent_tag_healthy" }.severity)
+        assertEquals(FindingSeverity.Neutral, analytics.findings.first { it.sourceRuleId == "frequent_tag_symptoms" }.severity)
+        assertEquals(FindingSeverity.Neutral, analytics.findings.first { it.sourceRuleId == "frequent_tag_unhealthy" }.severity)
+        assertEquals(FindingSeverity.Neutral, analytics.findings.first { it.sourceRuleId == "frequent_tag_healthy" }.severity)
     }
 
     @Test
@@ -127,8 +133,12 @@ class BloodPressureAnalyticsTest {
 
     @Test
     fun actionComparisonUsesSeverityFromRuleResult() {
-        val records = (1..8).map { record("t$it", "taken", systolic = 126.0) } +
-            (1..8).map { record("m$it", "missed", systolic = 138.0) }
+        // 15-vs-15 (not 8-vs-8): the Robust Shift Method's sample-size weight (min(1.0, N/30)) needs
+        // at least ~9 records per side to clear the Confidence Score threshold even with a perfect
+        // Cliff's Delta separation; 8-vs-8 was right at the edge of being (correctly) treated as an
+        // unreliably small sample.
+        val records = (1..15).map { record("t$it", "taken", systolic = 126.0) } +
+            (1..15).map { record("m$it", "missed", systolic = 138.0) }
 
         val analytics = AnalyticsEngine().calculate(records, BloodPressureDefinitions.analyticsConfig)
 

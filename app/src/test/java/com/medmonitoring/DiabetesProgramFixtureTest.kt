@@ -259,12 +259,15 @@ class DiabetesProgramFixtureTest {
 
     @Test
     fun glucosePatternRequiresConcreteTagCombinationAndComparisonGroup() {
-        val records = (1..12).map { index ->
-            val alcoholEvening = index <= 4
+        // 30-vs-30 (not the old 4-vs-8) so the Robust Shift Method's sample-size weight
+        // (min(1.0, N/30)) reaches its ceiling — a 4-record manual-tag group is exactly the kind of
+        // small/unreliable sample the Confidence Score is designed to suppress as noise.
+        val records = (1..60).map { index ->
+            val alcoholEvening = index <= 30
             UserRecord(
                 id = "pattern-$index",
                 programId = module.program.programId,
-                timestamp = Instant.parse("2026-06-${10 + index}T20:00:00Z"),
+                timestamp = Instant.parse("2026-06-01T00:00:00Z").plusSeconds(index * 3600L),
                 measurements = listOf(Measurement("glucose", if (alcoholEvening) 10.5 else 6.0, "mmol/L")),
                 dimensions = buildList {
                     if (alcoholEvening) add(RecordDimension("unhealthy", "Alcohol", "Alcohol"))
@@ -275,20 +278,25 @@ class DiabetesProgramFixtureTest {
 
         val analytics = AnalyticsEngine().calculate(records, module.analytics)
 
-        // MetricByTagCombinationRule/MetricByTagRule use generic Tagged/Other/Combined group labels,
-        // not tag-value-specific ones (e.g. "Alcohol + Evening") — sourceRuleId + group sizes are what
-        // actually identify which comparison a finding represents.
+        // MetricByTagCombinationRule still compares the combination against its complement using
+        // generic Combined/Other labels.
         assertTrue(analytics.allFindings.any {
             it.sourceRuleId == "glucose_by_unhealthy_time_of_day" &&
                 it.leftGroupLabel == "Other" &&
                 it.rightGroupLabel == "Combined" &&
-                it.leftGroupSize == 8 &&
-                it.rightGroupSize == 4
+                it.leftGroupSize == 30 &&
+                it.rightGroupSize == 30
         })
+        // MetricByTagRule now names the literal tag ("Alcohol") and compares it against the global
+        // baseline (all 60 records, manual tags can be forgotten so a clean WITHOUT group isn't
+        // trustworthy) rather than just the records explicitly missing the tag.
         assertTrue(analytics.allFindings.any {
             it.sourceRuleId == "glucose_by_unhealthy" &&
-                it.leftGroupLabel == "Tagged" &&
-                it.leftGroupSize == 4
+                it.leftGroupLabel == "Overall" &&
+                it.rightGroupLabel == "Alcohol" &&
+                it.rightGroupSize == 30 &&
+                it.leftGroupSize == 60 &&
+                (it.confidence ?: 0.0) > 0.0
         })
     }
 }

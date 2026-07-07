@@ -15,6 +15,68 @@ import kotlin.math.roundToInt
 private fun Double.formatAtPrecision(decimalPlaces: Int): String =
     if (decimalPlaces <= 0) roundToInt().toString() else String.format(Locale.US, "%.${decimalPlaces}f", this)
 
+/**
+ * "Robust Shift Method": replaces p-value/t-test significance (which produces false positives on
+ * small, irregularly logged datasets) with a Confidence Score = |Cliff's Delta| x sample-size weight
+ * x source-reliability weight. Cliff's Delta is a non-parametric rank-based effect size (compares
+ * medians, robust to outliers) instead of comparing means.
+ */
+private fun List<Double>.medianOrNull(): Double? {
+    if (isEmpty()) return null
+    val sorted = sorted()
+    val mid = sorted.size / 2
+    return if (sorted.size % 2 == 0) (sorted[mid - 1] + sorted[mid]) / 2.0 else sorted[mid]
+}
+
+/** Pairwise rank comparison in [-1.0, 1.0]; O(n^2), negligible for the on-device record counts (N<1000) this runs against. */
+private fun cliffsDelta(a: List<Double>, b: List<Double>): Double {
+    if (a.isEmpty() || b.isEmpty()) return 0.0
+    var greater = 0
+    var less = 0
+    for (x in a) {
+        for (y in b) {
+            if (x > y) greater++ else if (x < y) less++
+        }
+    }
+    return (greater - less).toDouble() / (a.size.toDouble() * b.size.toDouble())
+}
+
+private const val SAMPLE_SIZE_WEIGHT_TARGET = 30.0
+/** Source reliability weight: automatic/system-derived tags (sensors, calendar, mandatory fields) are
+ * never missed by the user, so a true WITH/WITHOUT partition is trustworthy. Manual tags can be
+ * forgotten, so "untagged" doesn't reliably mean "absent" - this mathematically caps how confident a
+ * manual-tag finding can ever be on a small sample. */
+const val AUTOMATIC_TAG_RELIABILITY = 1.0
+const val MANUAL_TAG_RELIABILITY = 0.75
+/**
+ * Two-tier surfacing instead of one binary cutoff: withholding a real (if uncertain) pattern is its
+ * own failure mode, as destructive as showing noise dressed up as certainty. Below MODERATE, the
+ * effect is statistical noise and is dropped. From MODERATE to STRONG, the pattern is real but the
+ * sample is too small/unreliable to assert a health outcome - shown as an informational early signal
+ * (Neutral severity) rather than hidden. At or above STRONG, it's asserted with full Risk/Positive
+ * severity. Both reliability weights mean a manual tag needs more separation or more records than an
+ * automatic one to reach the same tier - by design (see MANUAL_TAG_RELIABILITY).
+ */
+const val MODERATE_CONFIDENCE_THRESHOLD = 0.15
+const val STRONG_CONFIDENCE_THRESHOLD = 0.35
+
+private data class RobustShift(
+    val delta: Double,
+    val confidence: Double,
+    val taggedMedian: Double,
+    val referenceMedian: Double
+)
+
+private fun robustShift(tagged: List<Double>, reference: List<Double>, reliability: Double): RobustShift? {
+    val taggedMedian = tagged.medianOrNull() ?: return null
+    val referenceMedian = reference.medianOrNull() ?: return null
+    val delta = cliffsDelta(tagged, reference)
+    val limitingSize = minOf(tagged.size, reference.size)
+    val sizeWeight = (limitingSize / SAMPLE_SIZE_WEIGHT_TARGET).coerceAtMost(1.0)
+    val confidence = abs(delta) * sizeWeight * reliability
+    return RobustShift(delta, confidence, taggedMedian, referenceMedian)
+}
+
 sealed interface AnalyticsRule {
     val id: String
     fun evaluate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): List<Finding>
@@ -25,9 +87,15 @@ class AnalyticsEngine @Inject constructor() {
     fun calculate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): AnalyticsState {
         val dashboardMetrics = buildDashboardMetrics(records, schema)
         val dataSummary = buildDataSummary(records, schema)
-        val allFindings = schema.rules
-            .flatMap { it.evaluate(records, schema) }
-            .sortedWith(compareBy<Finding> { it.severity.priority }.thenBy { it.stableKey })
+        val ruleFindings = schema.rules.flatMap { it.evaluate(records, schema) }
+        val escalation = buildDoctorRecommendation(ruleFindings, records.size)
+        val allFindings = (listOfNotNull(escalation) + ruleFindings)
+            .sortedWith(
+                compareBy<Finding> { if (it.type == "clinical_escalation") 0 else 1 }
+                    .thenBy { it.severity.priority }
+                    .thenByDescending { it.confidence ?: 0.0 }
+                    .thenBy { it.stableKey }
+            )
         return AnalyticsState(
             dashboardMetrics = dashboardMetrics,
             showcaseFindings = allFindings.take(10).map { it.toCardModel() },
@@ -105,6 +173,39 @@ class AnalyticsEngine @Inject constructor() {
             minGroupSizeForComparison = schema.thresholds.minGroupSizeForComparison
         )
     }
+
+    /**
+     * Synthesizes a top-priority advisory when the evaluated findings include a clinically
+     * significant pattern: an absolute danger-threshold breach (ExtremeValueRule), a personal-baseline
+     * anomaly (AnomalyRule), or a confidently-worsening trend (TrendRule at Strong confidence). This is
+     * the explicit "you should recommend the user see a doctor" signal - deliberately phrased as a
+     * suggestion to consult a professional, never as a diagnosis, and only surfaces when at least one
+     * trigger is itself backed by real evidence (never from a Moderate/early-signal-tier finding alone).
+     */
+    private fun buildDoctorRecommendation(findings: List<Finding>, recordCount: Int): Finding? {
+        val triggers = findings.filter { finding ->
+            finding.severity == FindingSeverity.Risk && when (finding.type) {
+                "extreme_value", "metric_anomaly" -> true
+                "metric_trend" -> finding.confidence != null && finding.confidence >= STRONG_CONFIDENCE_THRESHOLD
+                else -> false
+            }
+        }
+        if (triggers.isEmpty()) return null
+        return Finding(
+            stableKey = "doctor_recommendation",
+            type = "clinical_escalation",
+            title = "Consider talking to your doctor",
+            message = "Recent patterns in your data may be worth discussing with a healthcare provider.",
+            effectDirection = EffectDirection.UNKNOWN,
+            severity = FindingSeverity.Risk,
+            sourceRuleId = "doctor_recommendation",
+            recordCount = recordCount,
+            basis = "Based on ${triggers.size} flagged pattern(s) in your recent data.",
+            titleKey = "finding_doctor_recommendation",
+            messageKey = "msg_doctor_recommendation",
+            basisKey = "basis_doctor_recommendation"
+        )
+    }
 }
 
 data class AdherenceRule(
@@ -150,6 +251,16 @@ data class AdherenceRule(
     }
 }
 
+/**
+ * Reports how often a tag was logged - a frequency fact, not a correlation. Severity is always
+ * Neutral here: a tag's DimensionRole (Symptom/Harmful/Helpful) describes what kind of thing it IS,
+ * not whether it's been shown to actually move any metric. Coloring this Risk/Positive from role
+ * alone (the previous behavior) put a danger badge on a bare occurrence count with zero statistical
+ * backing - exactly the "pretending to be analysis" problem the Confidence Score engine
+ * (MetricByTagRule) exists to solve. Risk/Positive severity is now reserved exclusively for findings
+ * that carry real evidence: AdherenceRule (an objective ratio), ExtremeValueRule (an objective
+ * dangerous-threshold breach), and the comparison rules (a Confidence-Score-backed metric shift).
+ */
 data class FrequentTagRule(private val groupKey: String) : AnalyticsRule {
     override val id = "frequent_tag_$groupKey"
 
@@ -176,7 +287,7 @@ data class FrequentTagRule(private val groupKey: String) : AnalyticsRule {
                 titleKey = "finding_frequent_prefix",
                 messageKey = "msg_frequent",
                 basisKey = "basis_records",
-                severity = dimension.role.tagSeverity(),
+                severity = FindingSeverity.Neutral,
                 sourceRuleId = id,
                 dimensionKey = groupKey,
                 leftGroupLabel = top.key,
@@ -187,6 +298,7 @@ data class FrequentTagRule(private val groupKey: String) : AnalyticsRule {
     }
 }
 
+/** Same frequency-fact-not-correlation reasoning as [FrequentTagRule] - always Neutral severity. */
 data class FrequentTagCombinationRule(private val groups: List<String>) : AnalyticsRule {
     override val id = "frequent_combination_${groups.joinToString("_")}"
 
@@ -214,11 +326,7 @@ data class FrequentTagCombinationRule(private val groups: List<String>) : Analyt
                 titleKey = "finding_combination",
                 messageKey = "msg_combination",
                 basisKey = "basis_records",
-                severity = if (groups.any { key -> schema.tagGroups.firstOrNull { it.key == key }?.role?.tagSeverity() == FindingSeverity.Risk }) {
-                    FindingSeverity.Risk
-                } else {
-                    FindingSeverity.Neutral
-                },
+                severity = FindingSeverity.Neutral,
                 sourceRuleId = id,
                 dimensionKey = groups.joinToString("+"),
                 leftGroupLabel = top.key,
@@ -229,35 +337,75 @@ data class FrequentTagCombinationRule(private val groups: List<String>) : Analyt
     }
 }
 
+private const val MAX_TAG_SHIFT_FINDINGS_PER_GROUP = 3
+
+/**
+ * Finds individual tags (not whole tag groups) whose presence is associated with a real shift in a
+ * metric, using the Robust Shift Method instead of a naive per-tag average comparison: a tag like
+ * "June" (auto-generated, present on 90% of records) would otherwise produce spurious "findings" from
+ * sample-size coincidence alone. The Confidence Score formula suppresses that automatically since it
+ * penalizes the smaller side of the comparison, not just whichever side looks tagged.
+ *
+ * Data stratification: System-role groups (e.g. time_of_day) are derived automatically from the
+ * timestamp, so a record's absence of the tag is a reliable negative - compared WITH vs WITHOUT.
+ * All other (user-toggled) tag groups can be forgotten by the user, so "untagged" doesn't reliably
+ * mean "didn't happen" - compared WITH vs the GLOBAL BASELINE (all records) instead, and weighted
+ * down via MANUAL_TAG_RELIABILITY.
+ */
 data class MetricByTagRule(private val metricKey: String, private val tagGroupKey: String) : AnalyticsRule {
     override val id = "${metricKey}_by_$tagGroupKey"
 
     override fun evaluate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): List<Finding> {
         if (records.size < schema.thresholds.minRecordsForFindings) return emptyList()
         val metric = schema.metrics.firstOrNull { it.key == metricKey } ?: return emptyList()
-        if (schema.tagGroups.none { it.key == tagGroupKey }) return emptyList()
-        val taggedRecords = records.filter { record -> record.dimensions.any { it.group == tagGroupKey } }
-        val untaggedRecords = records.filter { record -> record.dimensions.none { it.group == tagGroupKey } }
-        val tagged = taggedRecords.metricValues(metricKey)
-        val untagged = untaggedRecords.metricValues(metricKey)
-        if (tagged.size < schema.thresholds.minGroupSizeForComparison || untagged.size < schema.thresholds.minGroupSizeForComparison) return emptyList()
-        return comparisonFinding(
-            id = id,
-            type = "metric_by_dimension",
-            title = "${metric.label} with ${tagGroupKey.replace('_', ' ')}",
-            leftLabel = "Tagged",
-            rightLabel = "Other",
-            leftAverage = tagged.average(),
-            rightAverage = untagged.average(),
-            unit = metric.unit,
-            config = schema,
-            basis = "Based on ${tagged.size} tagged and ${untagged.size} other records.",
-            recordCount = records.size,
-            leftGroupSize = tagged.size,
-            rightGroupSize = untagged.size,
-            dimensionKey = tagGroupKey,
-            higherIsBetter = metric.higherIsBetter()
-        )
+        val group = schema.tagGroups.firstOrNull { it.key == tagGroupKey } ?: return emptyList()
+        val isReliablePartition = group.role == DimensionRole.System
+        val reliability = if (isReliablePartition) AUTOMATIC_TAG_RELIABILITY else MANUAL_TAG_RELIABILITY
+        val baseline = records.metricValues(metricKey)
+        val distinctTags = records.flatMap { record -> record.dimensions.filter { it.group == tagGroupKey } }
+            .groupingBy { it.label }
+            .eachCount()
+            .filterValues { it >= schema.thresholds.minGroupSizeForComparison }
+            .keys
+            .sorted()
+
+        val findings = distinctTags.mapNotNull { tagLabel ->
+            val taggedRecords = records.filter { record -> record.dimensions.any { it.group == tagGroupKey && it.label == tagLabel } }
+            val tagged = taggedRecords.metricValues(metricKey)
+            if (tagged.size < schema.thresholds.minGroupSizeForComparison) return@mapNotNull null
+            val reference = if (isReliablePartition) {
+                records.filterNot { record -> record.dimensions.any { it.group == tagGroupKey && it.label == tagLabel } }.metricValues(metricKey)
+            } else {
+                baseline
+            }
+            if (reference.size < schema.thresholds.minGroupSizeForComparison) return@mapNotNull null
+            val referenceLabel = if (isReliablePartition) "Other" else "Overall"
+            comparisonFinding(
+                id = "${id}_${tagLabel.sanitizeId()}",
+                sourceRuleId = id,
+                metricKey = metricKey,
+                type = "metric_by_tag_shift",
+                title = "${metric.label} with $tagLabel",
+                leftLabel = referenceLabel,
+                rightLabel = tagLabel,
+                leftValues = reference,
+                rightValues = tagged,
+                unit = metric.unit,
+                config = schema,
+                basis = "Based on ${tagged.size} $tagLabel days and ${reference.size} other records.",
+                recordCount = records.size,
+                dimensionKey = tagGroupKey,
+                higherIsBetter = metric.higherIsBetter(),
+                reliability = reliability,
+                titleKey = "finding_tag_shift",
+                messageKey = "msg_tag_shift",
+                basisKey = "basis_tag_shift",
+                messageBuilder = { taggedValue, referenceValue, unitText ->
+                    "On $tagLabel days, ${metric.label} averaged $taggedValue$unitText vs your typical $referenceValue$unitText."
+                }
+            ).firstOrNull()
+        }
+        return findings.sortedByDescending { it.confidence ?: 0.0 }.take(MAX_TAG_SHIFT_FINDINGS_PER_GROUP)
     }
 }
 
@@ -288,20 +436,21 @@ data class MetricByTagCombinationRule(
         }
         return comparisonFinding(
             id = id,
+            sourceRuleId = id,
+            metricKey = metricKey,
             type = "metric_by_dimension_combination",
             title = "${metric.label} with ${tagGroupKeys.joinToString(" + ") { it.replace('_', ' ') }}",
             leftLabel = "Other",
             rightLabel = "Combined",
-            leftAverage = rest.average(),
-            rightAverage = combined.average(),
+            leftValues = rest,
+            rightValues = combined,
             unit = metric.unit,
             config = schema,
             basis = "Based on ${combined.size} combined and ${rest.size} other records.",
             recordCount = records.size,
-            leftGroupSize = rest.size,
-            rightGroupSize = combined.size,
             dimensionKey = tagGroupKeys.joinToString("+"),
-            higherIsBetter = metric.higherIsBetter()
+            higherIsBetter = metric.higherIsBetter(),
+            reliability = MANUAL_TAG_RELIABILITY
         )
     }
 }
@@ -324,20 +473,23 @@ data class MetricByActionStatusRule(
         if (left.size < schema.thresholds.minGroupSizeForComparison || right.size < schema.thresholds.minGroupSizeForComparison) return emptyList()
         return comparisonFinding(
             id = id,
+            sourceRuleId = id,
+            metricKey = metricKey,
             type = "metric_by_event",
             title = "${metric.label}: $rightStatus vs $leftStatus",
             leftLabel = leftStatus.replaceFirstChar { it.uppercase() },
             rightLabel = rightStatus.replaceFirstChar { it.uppercase() },
-            leftAverage = left.average(),
-            rightAverage = right.average(),
+            leftValues = left,
+            rightValues = right,
             unit = metric.unit,
             config = schema,
             basis = "Based on ${left.size} $leftStatus and ${right.size} $rightStatus records.",
             recordCount = records.size,
-            leftGroupSize = left.size,
-            rightGroupSize = right.size,
             eventKey = actionKey,
-            higherIsBetter = metric.higherIsBetter()
+            higherIsBetter = metric.higherIsBetter(),
+            // Medication status is a mandatory field on every record (not an optional behavior tag the
+            // user can forget to log), so taken/missed is a trustworthy complete partition.
+            reliability = AUTOMATIC_TAG_RELIABILITY
         )
     }
 }
@@ -380,20 +532,136 @@ data class ExtremeValueRule(private val metricKey: String, private val mode: Str
     }
 }
 
+private const val TREND_WINDOW_FRACTION = 0.4
+private const val MIN_TREND_WINDOW = 3
+
+/**
+ * Detects whether a metric is trending up or down over time - the "negative trend" / "positive
+ * trend" case the per-tag comparison rules can't see, since they partition by tag, never by
+ * chronology. Splits time-ordered records into a recent window vs the earlier baseline and runs them
+ * through the same Robust Shift Method (Cliff's Delta + Confidence Score) as the tag-comparison rules.
+ * Chronological order is never something the user can mislog or forget (unlike a manual tag), so this
+ * always uses AUTOMATIC_TAG_RELIABILITY.
+ */
+data class TrendRule(private val metricKey: String) : AnalyticsRule {
+    override val id = "trend_$metricKey"
+
+    override fun evaluate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): List<Finding> {
+        if (records.size < schema.thresholds.minRecordsForFindings) return emptyList()
+        val metric = schema.metrics.firstOrNull { it.key == metricKey } ?: return emptyList()
+        val ordered = records.sortedBy { it.timestamp }.mapNotNull { record -> record.measurement(metricKey)?.let { record.timestamp to it.value } }
+        val windowSize = maxOf(MIN_TREND_WINDOW, (ordered.size * TREND_WINDOW_FRACTION).roundToInt())
+        val baselineSize = ordered.size - windowSize
+        if (baselineSize < schema.thresholds.minGroupSizeForComparison || windowSize < schema.thresholds.minGroupSizeForComparison) return emptyList()
+        val recent = ordered.takeLast(windowSize).map { it.second }
+        val baseline = ordered.dropLast(windowSize).map { it.second }
+        return comparisonFinding(
+            id = id,
+            sourceRuleId = id,
+            metricKey = metricKey,
+            type = "metric_trend",
+            title = "${metric.label} trend",
+            leftLabel = "Earlier",
+            rightLabel = "Recent",
+            leftValues = baseline,
+            rightValues = recent,
+            unit = metric.unit,
+            config = schema,
+            basis = "Based on your last $windowSize records vs your previous $baselineSize.",
+            recordCount = records.size,
+            higherIsBetter = metric.higherIsBetter(),
+            reliability = AUTOMATIC_TAG_RELIABILITY,
+            titleKey = "finding_trend",
+            messageKey = "msg_trend",
+            basisKey = "basis_trend",
+            messageBuilder = { recentValue, earlierValue, unitText ->
+                val direction = when {
+                    recentValue.toDouble() > earlierValue.toDouble() -> "rose to"
+                    recentValue.toDouble() < earlierValue.toDouble() -> "fell to"
+                    else -> "stayed at"
+                }
+                "Over your last $windowSize records, ${metric.label} $direction $recentValue$unitText from $earlierValue$unitText."
+            }
+        )
+    }
+}
+
+private const val ANOMALY_ROBUST_Z_THRESHOLD = 3.0
+
+/**
+ * Flags the most recent record as a personal-baseline anomaly using a median + MAD (median absolute
+ * deviation) robust z-score - independent of ExtremeValueRule's fixed clinical threshold, which only
+ * catches values that are dangerous for anyone. This catches values that are dangerous/unusual *for
+ * this specific patient* even when below that fixed threshold (e.g. a patient whose normal systolic
+ * runs low spiking to a value still under the universal "danger" line but far outside their own
+ * normal range). MAD instead of standard deviation for the same outlier-robustness reason the rest of
+ * this engine uses medians over means.
+ */
+data class AnomalyRule(private val metricKey: String) : AnalyticsRule {
+    override val id = "anomaly_$metricKey"
+
+    override fun evaluate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): List<Finding> {
+        if (records.size < schema.thresholds.minRecordsForFindings + 1) return emptyList()
+        val metric = schema.metrics.firstOrNull { it.key == metricKey } ?: return emptyList()
+        val ordered = records.sortedBy { it.timestamp }.mapNotNull { record -> record.measurement(metricKey)?.value }
+        if (ordered.size < schema.thresholds.minRecordsForFindings + 1) return emptyList()
+        val latest = ordered.last()
+        val history = ordered.dropLast(1)
+        val median = history.medianOrNull() ?: return emptyList()
+        val mad = history.map { abs(it - median) }.medianOrNull() ?: return emptyList()
+        if (mad <= 0.0) return emptyList()
+        // 0.6745 is the standard constant scaling MAD to be comparable to a normal-distribution sigma.
+        val robustZ = 0.6745 * (latest - median) / mad
+        if (abs(robustZ) < ANOMALY_ROBUST_Z_THRESHOLD) return emptyList()
+        val meaningfulDifference = metric.meaningfulDifference ?: 0.0
+        if (abs(latest - median) < meaningfulDifference) return emptyList()
+        val decimalPlaces = metric.decimalPlaces
+        val latestRounded = latest.formatAtPrecision(decimalPlaces)
+        val medianRounded = median.formatAtPrecision(decimalPlaces)
+        val higherIsBetter = metric.higherIsBetter()
+        val isHigher = latest > median
+        return listOf(
+            Finding(
+                stableKey = id,
+                type = "metric_anomaly",
+                title = "Unusual ${metric.label.lowercase()} reading",
+                message = "Your latest ${metric.label} ($latestRounded ${metric.unit}) is far outside your usual range (typically around $medianRounded ${metric.unit}).",
+                effectDirection = if (isHigher) EffectDirection.HIGHER else EffectDirection.LOWER,
+                evidence = listOf(
+                    StatisticMetric("${id}_latest", "Latest", latestRounded, metric.unit, StatisticRole.Primary, id, labelKey = metric.labelKey),
+                    StatisticMetric("${id}_typical", "Typical", medianRounded, metric.unit, StatisticRole.Primary, id, labelKey = "anomaly_typical")
+                ),
+                basis = "Based on your last ${history.size} records.",
+                titleKey = "finding_anomaly",
+                messageKey = "msg_anomaly",
+                basisKey = "basis_records",
+                severity = when (higherIsBetter) {
+                    true -> if (isHigher) FindingSeverity.Positive else FindingSeverity.Risk
+                    false -> if (isHigher) FindingSeverity.Risk else FindingSeverity.Positive
+                    null -> FindingSeverity.Risk
+                },
+                sourceRuleId = id,
+                metricKey = metricKey,
+                recordCount = records.size
+            )
+        )
+    }
+}
+
 private fun comparisonFinding(
     id: String,
+    sourceRuleId: String,
+    metricKey: String,
     type: String,
     title: String,
     leftLabel: String,
     rightLabel: String,
-    leftAverage: Double,
-    rightAverage: Double,
+    leftValues: List<Double>,
+    rightValues: List<Double>,
     unit: String,
     config: ProgramAnalyticsSchema,
     basis: String,
     recordCount: Int,
-    leftGroupSize: Int,
-    rightGroupSize: Int,
     dimensionKey: String? = null,
     eventKey: String? = null,
     /**
@@ -403,26 +671,43 @@ private fun comparisonFinding(
      * and was previously misclassifying findings (e.g. a higher mood average on "negative emotions"
      * days was being reported as Risk purely because it was numerically higher).
      */
-    higherIsBetter: Boolean?
+    higherIsBetter: Boolean?,
+    /** Source reliability weight for the Confidence Score - see AUTOMATIC_TAG_RELIABILITY / MANUAL_TAG_RELIABILITY. */
+    reliability: Double,
+    titleKey: String = "finding_comparison",
+    messageKey: String = "msg_comparison",
+    basisKey: String = if (eventKey != null) "basis_comparison" else "basis_tagged_comparison",
+    /**
+     * Overrides the canonical English message text. The default "{group} average was X vs Y for
+     * {group}" template reads as a comparison-table caption, not a sentence — fine for two named
+     * categorical groups (Taken/Missed, Combined/Other), but unreadable once the "group" is a literal
+     * tag value (e.g. "Joy average was 6 for Overall"). This canonical text also feeds the AI prompt
+     * directly (AiPromptBuilder.toBriefJson), so it must read clearly in English regardless of locale.
+     */
+    messageBuilder: ((taggedValue: String, referenceValue: String, unit: String) -> String)? = null
 ): List<Finding> {
-    val absoluteDifference = abs(rightAverage - leftAverage)
-    val percentDifference = if (leftAverage == 0.0) 0.0 else (absoluteDifference / leftAverage) * 100.0
-    val metricKey = id.substringBefore("_by_")
     val matchedMetric = config.metrics.firstOrNull { it.key == metricKey }
+    val shift = robustShift(rightValues, leftValues, reliability) ?: return emptyList()
     val meaningfulDifference = matchedMetric?.meaningfulDifference ?: 0.0
-    if (absoluteDifference < meaningfulDifference && percentDifference < config.thresholds.minDifferencePercent) return emptyList()
+    val medianDifference = abs(shift.taggedMedian - shift.referenceMedian)
+    // Clinical significance gate: a statistically clean shift below the metric's real-world threshold
+    // (e.g. <5 mmHg for blood pressure) is not worth surfacing even with a strong Cliff's Delta.
+    if (medianDifference < meaningfulDifference) return emptyList()
+    if (shift.confidence < MODERATE_CONFIDENCE_THRESHOLD) return emptyList()
+    val isStrongEvidence = shift.confidence >= STRONG_CONFIDENCE_THRESHOLD
     val decimalPlaces = matchedMetric?.decimalPlaces ?: 0
-    val rightRounded = rightAverage.formatAtPrecision(decimalPlaces)
-    val leftRounded = leftAverage.formatAtPrecision(decimalPlaces)
+    val rightRounded = shift.taggedMedian.formatAtPrecision(decimalPlaces)
+    val leftRounded = shift.referenceMedian.formatAtPrecision(decimalPlaces)
     return listOf(
         Finding(
             stableKey = id,
             type = type,
             title = title,
-            message = "$rightLabel average was $rightRounded $unit vs $leftRounded $unit for $leftLabel.",
+            message = messageBuilder?.invoke(rightRounded, leftRounded, unit)
+                ?: "$rightLabel average was $rightRounded $unit vs $leftRounded $unit for $leftLabel.",
             effectDirection = when {
-                rightAverage > leftAverage -> EffectDirection.HIGHER
-                rightAverage < leftAverage -> EffectDirection.LOWER
+                shift.taggedMedian > shift.referenceMedian -> EffectDirection.HIGHER
+                shift.taggedMedian < shift.referenceMedian -> EffectDirection.LOWER
                 else -> EffectDirection.SAME
             },
             evidence = listOf(
@@ -430,23 +715,26 @@ private fun comparisonFinding(
                 StatisticMetric("${id}_left", leftLabel, leftRounded, unit, StatisticRole.Primary, id, labelKey = leftLabel.analyticsLabelKey())
             ),
             basis = basis,
-            titleKey = "finding_comparison",
-            messageKey = "msg_comparison",
-            basisKey = if (eventKey != null) "basis_comparison" else "basis_tagged_comparison",
-            severity = when (higherIsBetter) {
-                true -> if (rightAverage > leftAverage) FindingSeverity.Positive else FindingSeverity.Risk
-                false -> if (rightAverage > leftAverage) FindingSeverity.Risk else FindingSeverity.Positive
+            titleKey = titleKey,
+            messageKey = messageKey,
+            basisKey = basisKey,
+            // Below the "strong" tier, the shift is real but not yet certain enough to assert a
+            // health outcome - shown as an informational early signal rather than a confident claim.
+            severity = if (!isStrongEvidence) FindingSeverity.Neutral else when (higherIsBetter) {
+                true -> if (shift.taggedMedian > shift.referenceMedian) FindingSeverity.Positive else FindingSeverity.Risk
+                false -> if (shift.taggedMedian > shift.referenceMedian) FindingSeverity.Risk else FindingSeverity.Positive
                 null -> FindingSeverity.Neutral
             },
-            sourceRuleId = id,
+            sourceRuleId = sourceRuleId,
             metricKey = metricKey,
             dimensionKey = dimensionKey,
             eventKey = eventKey,
             leftGroupLabel = leftLabel,
             rightGroupLabel = rightLabel,
-            leftGroupSize = leftGroupSize,
-            rightGroupSize = rightGroupSize,
-            recordCount = recordCount
+            leftGroupSize = leftValues.size,
+            rightGroupSize = rightValues.size,
+            recordCount = recordCount,
+            confidence = shift.confidence
         )
     )
 }
@@ -489,19 +777,6 @@ private val FindingSeverity.priority: Int
         FindingSeverity.Positive -> 1
         FindingSeverity.Neutral -> 2
     }
-
-/**
- * Severity from the program-declared DimensionRole, not the raw group key string. A hardcoded
- * name-matching heuristic (checking for literal "healthy"/"unhealthy"/"symptoms") silently fell
- * back to Neutral for any non-standard group key (e.g. "trigger_food"), ignoring the role a program
- * actually configured via TagGroupConfig.role — the same class of bug fixed earlier for comparison
- * findings (see higherIsBetter()).
- */
-private fun DimensionRole.tagSeverity(): FindingSeverity = when (this) {
-    DimensionRole.Helpful -> FindingSeverity.Positive
-    DimensionRole.Harmful, DimensionRole.Symptom -> FindingSeverity.Risk
-    DimensionRole.Context, DimensionRole.Medication, DimensionRole.Custom, DimensionRole.System -> FindingSeverity.Neutral
-}
 
 /**
  * Direction of "good" inferred from which danger threshold is configured: only dangerousHigh set

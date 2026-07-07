@@ -122,15 +122,31 @@
     <string name="finding_combination">Kombinasi sering</string>
     <string name="finding_comparison">%1$s dengan %2$s</string>
     <string name="finding_extreme">%1$s %2$s tercatat</string>
+    <string name="finding_trend">Tren %1$s</string>
+    <string name="finding_anomaly">Pembacaan %1$s tidak biasa</string>
+    <string name="finding_doctor_recommendation">Pertimbangkan untuk berbicara dengan dokter Anda</string>
     <string name="msg_adherence">%1$d%% catatan pengobatan ditandai sebagai %2$s.</string>
     <string name="msg_frequent">%1$s muncul di %2$d dari %3$d catatan.</string>
     <string name="msg_combination">%1$s muncul bersamaan di %2$d catatan.</string>
     <string name="msg_comparison">Rata-rata %1$s adalah %2$d %3$s vs %4$d %3$s untuk %5$s.</string>
+    <string name="msg_tag_shift">Pada hari %1$s, %2$s rata-rata %3$d%4$s dibandingkan rata-rata biasa %5$d%4$s.</string>
+    <string name="msg_trend">%1$s %2$s %3$d%4$s dari %5$d%4$s.</string>
+    <string name="trend_rose">naik menjadi</string>
+    <string name="trend_fell">turun menjadi</string>
+    <string name="trend_same">tetap di</string>
+    <string name="msg_anomaly">Pembacaan %1$s terbaru Anda adalah %2$d%3$s, tidak biasa dibandingkan dengan nilai khas Anda %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">Pola terbaru dalam data Anda mungkin perlu didiskusikan dengan penyedia layanan kesehatan.</string>
     <string name="msg_extreme">%1$s %2$s adalah %3$d %4$s.</string>
     <string name="basis_meds">Berdasarkan %1$d catatan pengobatan.</string>
     <string name="basis_records">Berdasarkan %1$d catatan.</string>
     <string name="basis_comparison">Berdasarkan %1$d catatan %2$s dan %3$d catatan %4$s.</string>
+    <string name="basis_tag_shift">Berdasarkan %1$d hari %2$s dan %3$d catatan lainnya.</string>
+    <string name="basis_trend">Berdasarkan %1$d catatan terbaru Anda vs %2$d sebelumnya.</string>
+    <string name="basis_doctor_recommendation">Berdasarkan %1$d pola yang ditandai dalam data terbaru Anda.</string>
+    <string name="anomaly_typical">Biasanya</string>
+    <string name="confidence_early_pattern">Pola awal — keyakinan akan meningkat dengan lebih banyak data.</string>
     <string name="tagged">Ditandai</string>
+    <string name="overall_average">Keseluruhan</string>
     <string name="avg">Rata-rata</string>
     <string name="lowest">Terendah</string>
     <string name="highest">Tertinggi</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">tidak tersedia, runtime AI lokal tidak disertakan secara default</string>
     <string name="ai_models_title">Model GGUF lokal</string>
     <string name="ai_models_intro">Pilih model. Qwen2.5 0.5B adalah opsi debug untuk pemeriksaan download → load → JSON pertama.</string>
-    <string name="ai_hf_no_key">Model Qwen publik tidak memerlukan kunci API Hugging Face.</string>
     <string name="ai_model_specs">%1$d MB · RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">Pada perangkat yang lebih lemah, model ini mungkin menghasilkan respon dengan lambat atau kehabisan memori.</string>
     <string name="ai_download">Download</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">Analisis AI terpisah dari analitik dasar. Mode dasar dipilih; analisis AI membutuhkan model lokal yang terinstal.</string>
     <string name="ai_local_model_not_installed">Tidak ada model lokal yang terinstal. Analisis dasar masih tersedia: %1$d catatan, level %2$s.</string>
     <string name="ai_model_not_in_registry">Model %1$s tidak ada di registri saat ini.</string>
-    <string name="ai_local_model_missing_details">Analisis lanjutan memerlukan model lokal: %1$s. Repositori publik: %2$s. Model Hugging Face publik tidak memerlukan kunci API. Ukuran sekitar %3$d MB, RAM %4$d-%5$d GB.</string>
+    <string name="ai_local_model_missing_details">Analisis lanjutan memerlukan model lokal: %1$s. Buka Pengaturan (ikon roda gigi, kanan atas) untuk mengunduhnya. Repositori publik: %2$s. Model Hugging Face publik tidak memerlukan kunci API. Ukuran sekitar %3$d MB, RAM %4$d-%5$d GB.</string>
     <string name="ai_model_generation_failed">Model lokal terinstal, tetapi runtime GGUF tidak dapat menghasilkan respon. Analisis dasar disimpan secara terpisah.</string>
     <string name="ai_model_invalid_format">Model mengembalikan format yang tidak valid. Output mentah disembunyikan dan analisis dasar tetap sebagai fallback.</string>
     <string name="ai_question_empty">Pertanyaan kosong.</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">Apa tujuan utama pelacakan suasana hati Anda?</string>
     <string name="ai_question_mood_treatment">Apakah Anda menggunakan obat, terapi, suplemen, atau rutinitas lain yang memengaruhi suasana hati?</string>
     <string name="ai_question_mood_triggers">Pemicu stres, tidur, makanan, aktivitas, gejala, atau emosi mana yang ingin Anda lacak?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Latihan mengatasi stres</string>
+    <string name="ai_scenario_mood_ask_doctor">Tanya dokter saya</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Tanya dokter saya</string>
+    <string name="ai_scenario_diabetes_offer_meal">Sarankan makanan</string>
+    <string name="ai_scenario_bp_ask_doctor">Tanya dokter saya</string>
+    <string name="ai_scenario_bp_offer_exercise">Sarankan olahraga</string>
     <string name="ai_rec_desc_symptom_risk">Tindakan yang disarankan: %1$s dan pertimbangkan untuk menghubungi dokter jika berulang, memburuk, atau muncul dengan pembacaan yang tidak aman. Mengapa: %2$s</string>
     <string name="ai_status_available">Belum diunduh</string>
     <string name="ai_status_downloading_badge">Mengunduh</string>

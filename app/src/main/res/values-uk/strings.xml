@@ -122,15 +122,31 @@
     <string name="finding_combination">Часте поєднання</string>
     <string name="finding_comparison">%1$s при %2$s</string>
     <string name="finding_extreme">Записано %1$s %2$s</string>
+    <string name="finding_trend">Тенденція %1$s</string>
+    <string name="finding_anomaly">Незвичне значення %1$s</string>
+    <string name="finding_doctor_recommendation">Варто обговорити це з лікарем</string>
     <string name="msg_adherence">%1$d%% записів про прийом ліків позначені як %2$s.</string>
     <string name="msg_frequent">%1$s зустрічається у %2$d з %3$d записів.</string>
     <string name="msg_combination">%1$s зустрічаються разом у %2$d записах.</string>
     <string name="msg_comparison">Середнє %1$s було %2$d %3$s проти %4$d %3$s при %5$s.</string>
+    <string name="msg_tag_shift">У дні з тегом «%1$s» середнє значення %2$s становило %3$d%4$s проти звичних %5$d%4$s.</string>
+    <string name="msg_trend">%1$s %2$s %3$d%4$s з %5$d%4$s.</string>
+    <string name="trend_rose">зросло до</string>
+    <string name="trend_fell">знизилося до</string>
+    <string name="trend_same">залишилося на рiвнi</string>
+    <string name="msg_anomaly">Ваше останне значення %1$s становило %2$d%3$s, незвично порiвняно зi звичним %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">Нещодавнi закономiрностi у ваших даних варто обговорити з лiкарем.</string>
     <string name="msg_extreme">%1$s %2$s склав %3$d %4$s.</string>
     <string name="basis_meds">На основі %1$d записів про ліки.</string>
     <string name="basis_records">На основі %1$d записів.</string>
     <string name="basis_comparison">На основі %1$d записів %2$s і %3$d записів %4$s.</string>
+    <string name="basis_tag_shift">На основі %1$d днів із тегом «%2$s» і %3$d інших записів.</string>
+    <string name="basis_trend">На основi останнiх %1$d записiв порiвняно з попереднiми %2$d.</string>
+    <string name="basis_doctor_recommendation">На основi %1$d позначених закономiрностей у ваших останнiх даних.</string>
+    <string name="anomaly_typical">Звично</string>
+    <string name="confidence_early_pattern">Рання закономірність — точність зросте з накопиченням даних.</string>
     <string name="tagged">З тегами</string>
+    <string name="overall_average">Загалом</string>
     <string name="avg">Сер.</string>
     <string name="lowest">Мін.</string>
     <string name="highest">Макс.</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">недоступний, native-бібліотека llama.cpp не підключена</string>
     <string name="ai_models_title">Локальні GGUF-моделі</string>
     <string name="ai_models_intro">Виберіть модель. Qwen2.5 0.5B — debug-варіант для першої перевірки download → load → JSON.</string>
-    <string name="ai_hf_no_key">Для публічних моделей Qwen API-ключ Hugging Face не потрібен.</string>
     <string name="ai_model_specs">%1$d МБ · RAM %2$d-%3$d ГБ</string>
     <string name="ai_low_ram_warning">На слабкому пристрої можлива повільна генерація та нестача пам\'яті.</string>
     <string name="ai_download">Завантажити</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">ШІ-аналіз відокремлений від базової аналітики. Вибрано базовий режим; для ШІ-аналізу потрібна встановлена локальна модель.</string>
     <string name="ai_local_model_not_installed">Локальна модель не встановлена. Базовий аналіз все ще доступний: %1$d записів, рівень %2$s.</string>
     <string name="ai_model_not_in_registry">Модель %1$s відсутня в поточному реєстрі.</string>
-    <string name="ai_local_model_missing_details">Для розширеного аналізу потрібна локальна модель: %1$s. Публічний репозиторій: %2$s. Публічним моделям Hugging Face API-ключ не потрібен. Розмір близько %3$d МБ, RAM %4$d-%5$d ГБ.</string>
+    <string name="ai_local_model_missing_details">Для розширеного аналізу потрібна локальна модель: %1$s. Вiдкрийте Налаштування (значок шестерiнки вгорi справа), щоб завантажити її. Публічний репозиторій: %2$s. Публічним моделям Hugging Face API-ключ не потрібен. Розмір близько %3$d МБ, RAM %4$d-%5$d ГБ.</string>
     <string name="ai_model_generation_failed">Локальна модель встановлена, але середовище GGUF не змогло згенерувати відповідь. Базовий аналіз був збережений окремо.</string>
     <string name="ai_model_invalid_format">Модель повернула невірний формат. Необроблений вивід прихований, і базовий аналіз залишається в якості резервного.</string>
     <string name="ai_question_empty">Питання порожнє.</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">Яка ваша основна мета відстеження настрою?</string>
     <string name="ai_question_mood_treatment">Чи використовуєте ви ліки, терапію, добавки або іншу рутину, що впливає на настрій?</string>
     <string name="ai_question_mood_triggers">Які тригери стресу, сну, їжі, активності, симптомів або емоцій ви хочете відстежувати?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Вправа для подолання стресу</string>
+    <string name="ai_scenario_mood_ask_doctor">Запитати лiкаря</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Запитати лiкаря</string>
+    <string name="ai_scenario_diabetes_offer_meal">Запропонувати страву</string>
+    <string name="ai_scenario_bp_ask_doctor">Запитати лiкаря</string>
+    <string name="ai_scenario_bp_offer_exercise">Запропонувати вправу</string>
     <string name="ai_rec_desc_symptom_risk">Рекомендована дія: %1$s та розгляньте можливість звернення до лікаря, якщо це повторюється, погіршується або з\'являється разом із небезпечними показниками. Чому: %2$s</string>
     <string name="ai_status_available">Не завантажено</string>
     <string name="ai_status_downloading_badge">Завантаження</string>

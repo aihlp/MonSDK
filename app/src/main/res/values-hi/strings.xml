@@ -122,15 +122,31 @@
     <string name="finding_combination">लगातार संयोजन</string>
     <string name="finding_comparison">%2$s के साथ %1$s</string>
     <string name="finding_extreme">चरम %1$s %2$s रिकॉर्ड किया गया</string>
+    <string name="finding_trend">%1$s प्रवृत्ति</string>
+    <string name="finding_anomaly">असामान्य %1$s रीडिंग</string>
+    <string name="finding_doctor_recommendation">अपने डॉक्टर से बात करने पर विचार करें</string>
     <string name="msg_adherence">%1$d%% दवा रिकॉर्ड को %2$s के रूप में चिह्नित किया गया था।</string>
     <string name="msg_frequent">%1$s %3$d रिकॉर्ड में से %2$d में दिखाई दिया।</string>
     <string name="msg_combination">%1$s %2$d रिकॉर्ड में एक साथ दिखाई दिए।</string>
     <string name="msg_comparison">%1$s औसत %5$s के लिए %4$d %3$s बनाम %2$d %3$s था।</string>
+    <string name="msg_tag_shift">%1$s वाले दिनों में, %2$s औसतन %3$d%4$s रहा, जबकि सामान्यतः %5$d%4$s रहता है।</string>
+    <string name="msg_trend">%1$s %5$d%4$s से %3$d%4$s तक %2$s।</string>
+    <string name="trend_rose">बढ़कर</string>
+    <string name="trend_fell">घटकर</string>
+    <string name="trend_same">बना रहा</string>
+    <string name="msg_anomaly">आपकी नवीनतम %1$s रीडिंग %2$d%3$s थी, जो आपके सामान्य %4$d%3$s की तुलना में असामान्य है।</string>
+    <string name="msg_doctor_recommendation">आपके डेटा में हाल के पैटर्न पर स्वास्थ्य सेवा प्रदाता से चर्चा करना उचित हो सकता है।</string>
     <string name="msg_extreme">%1$s %2$s %3$d %4$s था।</string>
     <string name="basis_meds">%1$d दवा रिकॉर्ड पर आधारित।</string>
     <string name="basis_records">%1$d रिकॉर्ड पर आधारित।</string>
     <string name="basis_comparison">%1$d %2$s और %3$d %4$s रिकॉर्ड पर आधारित।</string>
+    <string name="basis_tag_shift">%1$d %2$s दिनों और %3$d अन्य रिकॉर्ड पर आधारित।</string>
+    <string name="basis_trend">आपके पिछले %1$d रिकॉर्ड बनाम पूर्व के %2$d रिकॉर्ड पर आधारित।</string>
+    <string name="basis_doctor_recommendation">आपके हाल के डेटा में चिह्नित %1$d पैटर्न पर आधारित।</string>
+    <string name="anomaly_typical">सामान्य</string>
+    <string name="confidence_early_pattern">प्रारंभिक पैटर्न — अधिक डेटा के साथ विश्वसनीयता बढ़ेगी।</string>
     <string name="tagged">टैग किया गया</string>
+    <string name="overall_average">कुल मिलाकर</string>
     <string name="avg">औसत</string>
     <string name="lowest">न्यूनतम</string>
     <string name="highest">अधिकतम</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">अनुपलब्ध, डिफ़ॉल्ट रूप से कोई स्थानीय AI रनटाइम बंडल नहीं है</string>
     <string name="ai_models_title">स्थानीय GGUF मॉडल</string>
     <string name="ai_models_intro">एक मॉडल चुनें। Qwen2.5 0.5B पहले डाउनलोड → लोड → JSON जांच के लिए डिबग विकल्प है।</string>
-    <string name="ai_hf_no_key">सार्वजनिक Qwen मॉडल को Hugging Face API कुंजी की आवश्यकता नहीं है।</string>
     <string name="ai_model_specs">%1$d MB · RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">कमज़ोर डिवाइस पर यह मॉडल धीरे-धीरे उत्तर दे सकता है या मेमोरी कम पड़ सकती है।</string>
     <string name="ai_download">डाउनलोड करें</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">AI विश्लेषण बुनियादी विश्लेषण से अलग है। बुनियादी मोड चयनित है; AI विश्लेषण के लिए एक इंस्टॉल किए गए स्थानीय मॉडल की आवश्यकता है।</string>
     <string name="ai_local_model_not_installed">कोई स्थानीय मॉडल इंस्टॉल नहीं है। बुनियादी विश्लेषण अभी भी उपलब्ध है: %1$d रिकॉर्ड, %2$s स्तर।</string>
     <string name="ai_model_not_in_registry">मॉडल %1$s वर्तमान रजिस्ट्री में मौजूद नहीं है।</string>
-    <string name="ai_local_model_missing_details">उन्नत विश्लेषण के लिए स्थानीय मॉडल की आवश्यकता है: %1$s। सार्वजनिक भंडार: %2$s। सार्वजनिक Hugging Face मॉडल को API कुंजी की आवश्यकता नहीं है। आकार लगभग %3$d MB, RAM %4$d-%5$d GB।</string>
+    <string name="ai_local_model_missing_details">उन्नत विश्लेषण के लिए स्थानीय मॉडल की आवश्यकता है: %1$s। इसे डाउनलोड करने के लिए सेटिंग्स (गियर आइकन, ऊपर दाईं ओर) खोलें। सार्वजनिक भंडार: %2$s। सार्वजनिक Hugging Face मॉडल को API कुंजी की आवश्यकता नहीं है। आकार लगभग %3$d MB, RAM %4$d-%5$d GB।</string>
     <string name="ai_model_generation_failed">स्थानीय मॉडल इंस्टॉल है, लेकिन GGUF रनタイム प्रतिक्रिया उत्पन्न नहीं कर सका। बुनियादी विश्लेषण को अलग से रखा गया था।</string>
     <string name="ai_model_invalid_format">मॉडल ने अमान्य प्रारूप लौटाया। कच्चा आउटपुट छिपा हुआ है और बुनियादी विश्लेषण फ़ालबैक के रूप में बना रहता है।</string>
     <string name="ai_question_empty">सवाल खाली है।</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">आपका मुख्य मूड-ट्रैकिंग लक्ष्य क्या है?</string>
     <string name="ai_question_mood_treatment">क्या आप दवा, चिकित्सा, सप्लीमेंट, या किसी अन्य दिनचर्या का उपयोग करते हैं जो मूड को प्रभावित करती है?</string>
     <string name="ai_question_mood_triggers">आप तनाव, नींद, भोजन, गतिविधि, लक्षणों, या भावनाओं के किन ट्रिगर्स को ट्रैक करना चाहते हैं?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">सामना करने का व्यायाम</string>
+    <string name="ai_scenario_mood_ask_doctor">अपने डॉक्टर से पूछें</string>
+    <string name="ai_scenario_diabetes_ask_doctor">अपने डॉक्टर से पूछें</string>
+    <string name="ai_scenario_diabetes_offer_meal">भोजन का सुझाव दें</string>
+    <string name="ai_scenario_bp_ask_doctor">अपने डॉक्टर से पूछें</string>
+    <string name="ai_scenario_bp_offer_exercise">व्यायाम का सुझाव दें</string>
     <string name="ai_rec_desc_symptom_risk">अनुशंसित कार्रवाई: %1$s और यदि यह दोहराता है, बिगड़ता है, या असुरक्षित रीडिंग के साथ दिखाई देता है तो चिकित्सक से संपर्क करने पर विचार करें। क्यों: %2$s</string>
     <string name="ai_status_available">डाउनलोड नहीं किया गया</string>
     <string name="ai_status_downloading_badge">डाउनलोड हो रहा है</string>

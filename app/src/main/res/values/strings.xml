@@ -168,6 +168,9 @@
     <string name="finding_combination">Frequent combination</string>
     <string name="finding_comparison">%1$s with %2$s</string>
     <string name="finding_extreme">%1$s %2$s recorded</string>
+    <string name="finding_trend">%1$s trend</string>
+    <string name="finding_anomaly">Unusual %1$s reading</string>
+    <string name="finding_doctor_recommendation">Consider talking to your doctor</string>
 
     <!-- Finding Messages -->
     <string name="msg_adherence">%1$d%% of medication records were marked as %2$s.</string>
@@ -175,14 +178,30 @@
     <string name="msg_combination">%1$s appeared together in %2$d records.</string>
     <string name="msg_comparison">%1$s average was %2$d %3$s vs %4$d %3$s for %5$s.</string>
     <string name="msg_extreme">%1$s %2$s was %3$d %4$s.</string>
+    <!-- Plain-language per-tag insight: "On Alcohol days, SYS averaged 150 mmHg vs your typical 138 mmHg." -->
+    <string name="msg_tag_shift">On %1$s days, %2$s averaged %3$d%4$s vs your typical %5$d%4$s.</string>
+    <!-- "Mood fell to 5/10 from 7/10." -->
+    <string name="msg_trend">%1$s %2$s %3$d%4$s from %5$d%4$s.</string>
+    <string name="trend_rose">rose to</string>
+    <string name="trend_fell">fell to</string>
+    <string name="trend_same">stayed at</string>
+    <!-- "Your latest SYS was 165 mmHg — unusual compared to your typical 128 mmHg." -->
+    <string name="msg_anomaly">Your latest %1$s was %2$d%3$s — unusual compared to your typical %4$d%3$s.</string>
+    <string name="msg_doctor_recommendation">Recent patterns in your data may be worth discussing with a healthcare provider.</string>
 
     <!-- Basis Labels -->
     <string name="basis_meds">Based on %1$d medication records.</string>
     <string name="basis_records">Based on %1$d records.</string>
     <string name="basis_comparison">Based on %1$d %2$s and %3$d %4$s records.</string>
+    <string name="basis_tag_shift">Based on %1$d %2$s days and %3$d other records.</string>
+    <string name="basis_trend">Based on your last %1$d records vs your previous %2$d.</string>
+    <string name="basis_doctor_recommendation">Based on %1$d flagged pattern(s) in your recent data.</string>
+    <string name="confidence_early_pattern">Early pattern — confidence will grow with more data.</string>
+    <string name="anomaly_typical">Typical</string>
 
     <!-- Generic Labels -->
     <string name="tagged">Tagged</string>
+    <string name="overall_average">Overall</string>
     <string name="avg">Avg</string>
     <string name="lowest">Lowest</string>
     <string name="highest">Highest</string>
@@ -311,7 +330,7 @@
     <string name="ai_mode_basic_selected">AI analysis is separate from basic analytics. Basic mode is selected; AI analysis needs an installed local model.</string>
     <string name="ai_local_model_not_installed">No local model is installed. Basic analysis is still available: %1$d records, %2$s level.</string>
     <string name="ai_model_not_in_registry">Model %1$s is not present in the current registry.</string>
-    <string name="ai_local_model_missing_details">Advanced analysis needs a local model: %1$s. Public repository: %2$s. Public Hugging Face models do not need an API key. Size about %3$d MB, RAM %4$d-%5$d GB.</string>
+    <string name="ai_local_model_missing_details">Advanced analysis needs a local model: %1$s. Open Settings (gear icon, top right) to download it. Public repository: %2$s. Public Hugging Face models do not need an API key. Size about %3$d MB, RAM %4$d-%5$d GB.</string>
     <string name="ai_model_generation_failed">The local model is installed, but the GGUF runtime could not generate a response. Basic analysis was kept separately.</string>
     <string name="ai_model_invalid_format">The model returned an invalid format. Raw output is hidden and basic analysis remains as fallback.</string>
     <string name="ai_question_empty">Question is empty.</string>
@@ -490,4 +509,12 @@
     <string name="ai_question_cycle_tracking">Should cycle context be tracked when available?</string>
     <string name="ai_question_mood_treatment">Do you use medication, therapy, supplements, or another routine that affects mood?</string>
     <string name="ai_question_mood_triggers">Which stress, sleep, food, activity, symptoms, or emotion triggers do you want to track?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Coping exercise</string>
+    <string name="ai_scenario_mood_ask_doctor">Ask my doctor</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Ask my doctor</string>
+    <string name="ai_scenario_diabetes_offer_meal">Suggest a meal</string>
+    <string name="ai_scenario_bp_ask_doctor">Ask my doctor</string>
+    <string name="ai_scenario_bp_offer_exercise">Suggest an exercise</string>
 </resources>

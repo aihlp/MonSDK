@@ -122,15 +122,31 @@
     <string name="finding_combination">频繁的组合</string>
     <string name="finding_comparison">%2$s时的%1$s</string>
     <string name="finding_extreme">记录到极端的%1$s%2$s</string>
+    <string name="finding_trend">%1$s趋势</string>
+    <string name="finding_anomaly">异常的%1$s读数</string>
+    <string name="finding_doctor_recommendation">建议咨询医生</string>
     <string name="msg_adherence">%1$d%% 的用药记录被标记为%2$s。</string>
     <string name="msg_frequent">%1$s出现在 %3$d 条记录中的 %2$d 条中。</string>
     <string name="msg_combination">%1$s在 %2$d 条记录中同时出现。</string>
     <string name="msg_comparison">%1$s平均值为 %2$d %3$s，而%5$s为 %4$d %3$s。</string>
+    <string name="msg_tag_shift">在标记为%1$s的日子里，%2$s平均为 %3$d%4$s，而通常为 %5$d%4$s。</string>
+    <string name="msg_trend">%1$s%2$s %3$d%4$s（原为 %5$d%4$s）。</string>
+    <string name="trend_rose">上升至</string>
+    <string name="trend_fell">下降至</string>
+    <string name="trend_same">维持在</string>
+    <string name="msg_anomaly">您最近的%1$s为 %2$d%3$s，与通常的 %4$d%3$s 相比异常。</string>
+    <string name="msg_doctor_recommendation">您数据中的近期模式可能值得与医疗专业人员讨论。</string>
     <string name="msg_extreme">%1$s%2$s为 %3$d %4$s。</string>
     <string name="basis_meds">基于 %1$d 条用药记录。</string>
     <string name="basis_records">基于 %1$d 条记录。</string>
     <string name="basis_comparison">基于 %1$d 条%2$s记录和 %3$d 条%4$s记录。</string>
+    <string name="basis_tag_shift">基于 %1$d 个%2$s日和 %3$d 条其他记录。</string>
+    <string name="basis_trend">基于您最近的 %1$d 条记录与之前的 %2$d 条记录对比。</string>
+    <string name="basis_doctor_recommendation">基于您近期数据中标记的 %1$d 个模式。</string>
+    <string name="anomaly_typical">通常</string>
+    <string name="confidence_early_pattern">早期模式 — 随着数据增多，置信度会提高。</string>
     <string name="tagged">已标记</string>
+    <string name="overall_average">总体</string>
     <string name="avg">平均</string>
     <string name="lowest">最低</string>
     <string name="highest">最高</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">不可用，默认未捆绑本地 AI 运行环境</string>
     <string name="ai_models_title">本地 GGUF 模型</string>
     <string name="ai_models_intro">选择一个模型。Qwen2.5 0.5B 是用于初次下载、加载及 JSON 检查的调试选项。</string>
-    <string name="ai_hf_no_key">公共 Qwen 模型不需要 Hugging Face API 密钥。</string>
     <string name="ai_model_specs">%1$d MB · RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">在低性能设备上，此模型生成速度可能较慢或导致内存不足。</string>
     <string name="ai_download">下载</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">AI 分析与基础分析是分开的。已选择基础模式；AI 分析需要安装本地模型。</string>
     <string name="ai_local_model_not_installed">未安装本地模型。基础分析仍可用：%1$d 条记录，%2$s级别。</string>
     <string name="ai_model_not_in_registry">模型 %1$s 不在当前注册表中。</string>
-    <string name="ai_local_model_missing_details">高级分析需要本地模型：%1$s。公共仓库：%2$s。公共 Hugging Face 模型不需要 API 密钥。大小约 %3$d MB，RAM %4$d-%5$d GB。</string>
+    <string name="ai_local_model_missing_details">高级分析需要本地模型：%1$s。打开设置（右上角齿轮图标）以下载。公共仓库：%2$s。公共 Hugging Face 模型不需要 API 密钥。大小约 %3$d MB，RAM %4$d-%5$d GB。</string>
     <string name="ai_model_generation_failed">虽然安装了本地模型，但 GGUF 运行环境无法生成响应。已保留基础分析。</string>
     <string name="ai_model_invalid_format">模型返回了无效格式。原始输出已隐藏，基础分析作为备选方案。</string>
     <string name="ai_question_empty">问题为空。</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">您的主要情绪追踪目标是什么？</string>
     <string name="ai_question_mood_treatment">您是否使用影响情绪的药物、治疗、补充剂或其他常规活动？</string>
     <string name="ai_question_mood_triggers">您想追踪哪些压力、睡眠、食物、活动、症状或情绪诱因？</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">应对练习</string>
+    <string name="ai_scenario_mood_ask_doctor">咨询医生</string>
+    <string name="ai_scenario_diabetes_ask_doctor">咨询医生</string>
+    <string name="ai_scenario_diabetes_offer_meal">建议一餐</string>
+    <string name="ai_scenario_bp_ask_doctor">咨询医生</string>
+    <string name="ai_scenario_bp_offer_exercise">建议运动</string>
     <string name="ai_rec_desc_symptom_risk">建议措施：%1$s。如果症状重复、恶化或伴随不安全读数出现，请考虑联系医生。原因：%2$s</string>
     <string name="ai_status_available">未下载</string>
     <string name="ai_status_downloading_badge">下载中</string>

@@ -122,15 +122,31 @@
     <string name="finding_combination">Sık kombinasyon</string>
     <string name="finding_comparison">%2$s ile %1$s</string>
     <string name="finding_extreme">%1$s %2$s kaydedildi</string>
+    <string name="finding_trend">%1$s eğilimi</string>
+    <string name="finding_anomaly">Olağandışı %1$s değeri</string>
+    <string name="finding_doctor_recommendation">Doktorunuzla konuşmayı düşünün</string>
     <string name="msg_adherence">İlaç kayıtlarının %%1$d\'si %2$s olarak işaretlendi.</string>
     <string name="msg_frequent">%1$s, %3$d kayıttan %2$d\'sinde göründü.</string>
     <string name="msg_combination">%1$s, %2$d kayıtta birlikte göründü.</string>
     <string name="msg_comparison">%1$s ortalaması %2$d %3$s iken %5$s için %4$d %3$s idi.</string>
+    <string name="msg_tag_shift">%1$s günlerinde %2$s ortalaması %3$d%4$s iken, olağan ortalamanız %5$d%4$s idi.</string>
+    <string name="msg_trend">%1$s %5$d%4$s degerinden %3$d%4$s degerine %2$s.</string>
+    <string name="trend_rose">yukseldi</string>
+    <string name="trend_fell">dustu</string>
+    <string name="trend_same">sabit kaldi</string>
+    <string name="msg_anomaly">Son %1$s degeriniz %2$d%3$s oldu, olagan %4$d%3$s degerinize gore alisilmadik.</string>
+    <string name="msg_doctor_recommendation">Verilerinizdeki son oeruentueler bir saglik uzmaniyla goerueşmeye değer olabilir.</string>
     <string name="msg_extreme">%1$s %2$s, %3$d %4$s idi.</string>
     <string name="basis_meds">%1$d ilaç kaydına dayanmaktadır.</string>
     <string name="basis_records">%1$d kayıta dayanmaktadır.</string>
     <string name="basis_comparison">%1$d %2$s ve %3$d %4$s kayıta dayanmaktadır.</string>
+    <string name="basis_tag_shift">%1$d %2$s günü ve %3$d diğer kayıta dayanmaktadır.</string>
+    <string name="basis_trend">Son %1$d kaydiniz ile onceki %2$d kaydiniz karsilastirilarak.</string>
+    <string name="basis_doctor_recommendation">Son verilerinizde isaretlenen %1$d oerueneuteue dayanmaktadir.</string>
+    <string name="anomaly_typical">Tipik</string>
+    <string name="confidence_early_pattern">Erken örüntü — daha fazla veriyle güven artacaktır.</string>
     <string name="tagged">Etiketlendi</string>
+    <string name="overall_average">Genel</string>
     <string name="avg">Ort</string>
     <string name="lowest">En Düşük</string>
     <string name="highest">En Yüksek</string>
@@ -199,7 +215,6 @@
     <string name="ai_runtime_unavailable">mevcut değil, varsayılan olarak hiçbir yerel yapay zeka çalışma zamanı paketlenmemiştir</string>
     <string name="ai_models_title">Yerel GGUF modelleri</string>
     <string name="ai_models_intro">Bir model seçin. Qwen2.5 0.5B, ilk indirme → yükleme → JSON kontrolü için hata ayıklama seçeneğidir.</string>
-    <string name="ai_hf_no_key">Genel Qwen modelleri için Hugging Face API anahtarı gerekmez.</string>
     <string name="ai_model_specs">%1$d MB · RAM %2$d-%3$d GB</string>
     <string name="ai_low_ram_warning">Zayıf cihazlarda bu model yavaş üretebilir veya bellek tükenebilir.</string>
     <string name="ai_download">İndir</string>
@@ -255,7 +270,7 @@
     <string name="ai_mode_basic_selected">Yapay zeka analizi temel analitikten ayrıdır. Temel mod seçildi; yapay zeka analizi için yüklü bir yerel model gerekir.</string>
     <string name="ai_local_model_not_installed">Yerel model yüklü değil. Temel analiz hala mevcut: %1$d kayıt, %2$s seviyesi.</string>
     <string name="ai_model_not_in_registry">%1$s modeli mevcut kayıt defterinde mevcut değil.</string>
-    <string name="ai_local_model_missing_details">Gelişmiş analiz için yerel bir model gerekiyor: %1$s. Genel depo: %2$s. Genel Hugging Face modelleri için API anahtarı gerekmez. Boyut yaklaşık %3$d MB, RAM %4$d-%5$d GB.</string>
+    <string name="ai_local_model_missing_details">Gelişmiş analiz için yerel bir model gerekiyor: %1$s. Indirmek icin Ayarlar\'i (sag ustteki dişli simgesi) acin. Genel depo: %2$s. Genel Hugging Face modelleri için API anahtarı gerekmez. Boyut yaklaşık %3$d MB, RAM %4$d-%5$d GB.</string>
     <string name="ai_model_generation_failed">Yerel model yüklü ancak GGUF çalışma zamanı yanıt üretemedi. Temel analiz ayrı olarak tutuldu.</string>
     <string name="ai_model_invalid_format">Model geçersiz bir biçim döndürdü. Ham çıktı gizlendi ve temel analiz geri dönüş olarak kaldı.</string>
     <string name="ai_question_empty">Soru boş.</string>
@@ -363,6 +378,14 @@
     <string name="ai_question_mood_main_goal">Temel ruh hali takibi hedefiniz nedir?</string>
     <string name="ai_question_mood_treatment">Ruh halini etkileyen ilaç, terapi, takviye veya başka bir rutin kullanıyor musunuz?</string>
     <string name="ai_question_mood_triggers">Hangi stres, uyku, gıda, aktivite, semptom veya duygu tetikleyicilerini takip etmek istersiniz?</string>
+
+    <!-- AI Chat Quick Scenarios -->
+    <string name="ai_scenario_mood_offer_exercise">Basa cikma egzersizi</string>
+    <string name="ai_scenario_mood_ask_doctor">Doktoruma sor</string>
+    <string name="ai_scenario_diabetes_ask_doctor">Doktoruma sor</string>
+    <string name="ai_scenario_diabetes_offer_meal">Bir yemek oner</string>
+    <string name="ai_scenario_bp_ask_doctor">Doktoruma sor</string>
+    <string name="ai_scenario_bp_offer_exercise">Bir egzersiz oner</string>
     <string name="ai_rec_desc_symptom_risk">Önerilen eylem: %1$s ve eğer tekrarlarsa, kötüleşirse veya güvensiz ölçümlerle birlikte ortaya çıkarsa bir doktora danışmayı düşünün. Neden: %2$s</string>
     <string name="ai_status_available">İndirilmedi</string>
     <string name="ai_status_downloading_badge">İndiriliyor</string>

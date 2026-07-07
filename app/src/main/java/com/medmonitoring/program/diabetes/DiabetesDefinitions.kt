@@ -1,10 +1,12 @@
 package com.medmonitoring.program.diabetes
 
 import com.medmonitoring.core.analytics.AdherenceRule
+import com.medmonitoring.core.analytics.AnomalyRule
 import com.medmonitoring.core.analytics.ExtremeValueRule
 import com.medmonitoring.core.analytics.FrequentTagRule
 import com.medmonitoring.core.analytics.MetricByTagCombinationRule
 import com.medmonitoring.core.analytics.MetricByTagRule
+import com.medmonitoring.core.analytics.TrendRule
 import com.medmonitoring.core.config.HealthContextCatalog
 import com.medmonitoring.core.domain.model.*
 import com.medmonitoring.core.premium.PremiumConfig
@@ -104,6 +106,12 @@ object DiabetesDefinitions {
                 label = "Weight",
                 unit = "kg",
                 inputRange = 30..250,
+                // No normalRange/cautionRange previously meant metricStatus() fell through to its
+                // `else -> Danger` branch for every weight value (history cards always showed Weight
+                // in red regardless of the actual number). Body weight alone, without height/BMI
+                // context, isn't inherently dangerous at any single value within a wide healthy-adult
+                // range, so the normal zone is widened to cover the bulk of realistic adult weights.
+                normalRange = 30..120,
                 inputStyle = MetricInputStyle.HorizontalWheel,
                 palette = glucosePalette,
                 aggregationStrategy = AggregationStrategy.Average,
@@ -603,7 +611,10 @@ object DiabetesDefinitions {
             MetricByTagRule("glucose", "meal_context"),
             MetricByTagRule("glucose", "symptoms"),
             MetricByTagRule("glucose", "other_medications"),
-            MetricByTagCombinationRule("glucose", listOf("unhealthy", "time_of_day"))
+            MetricByTagCombinationRule("glucose", listOf("unhealthy", "time_of_day")),
+            TrendRule("glucose"),
+            TrendRule("bmi"),
+            AnomalyRule("glucose")
         ),
         dashboardMetricOrder = listOf("dashboard_avg_glucose", "dashboard_avg_weight", "dashboard_avg_bmi", "dashboard_records"),
         thresholds = AnalyticsThresholds(

@@ -67,6 +67,9 @@ class HealthConnectDataSource @Inject constructor(
     override val requiredPermissions: Set<String>
         get() = foregroundPermissions
 
+    fun permissionsFor(recordType: HealthConnectRecordType): Set<String> =
+        setOf(HealthPermission.getReadPermission(recordType.recordClass))
+
     fun isAvailable(): Boolean =
         HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
 

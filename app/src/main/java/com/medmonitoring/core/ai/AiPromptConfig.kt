@@ -47,7 +47,13 @@ object AiPromptConfig {
 
     val chatMessage = AiPromptTaskConfig(
         taskId = AiPromptTaskId.CHAT_MESSAGE,
-        maxTokens = 130,
+        // Was 130: small on-device models routinely overrun the "60 words" instruction below (same
+        // failure mode documented for periodAnalysis above), so generation hit the token budget
+        // mid-string before the closing JSON brace. That doesn't just truncate the visible text - it
+        // makes parseQuestionResponse() fail outright (no balanced JSON to parse), which surfaced as
+        // "no AI response at all" for any answer that happened to run long (e.g. multi-step coping
+        // exercises), rather than a merely-short one.
+        maxTokens = 320,
         outputContract = "Output JSON fields: answer,needsClinician.",
         role = "You are a calm health assistant with health monitoring data context.",
         instructions = listOf(

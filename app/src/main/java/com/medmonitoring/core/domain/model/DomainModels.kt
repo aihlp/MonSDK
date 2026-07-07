@@ -638,7 +638,9 @@ data class FindingCardModel(
     val sourceRuleId: String,
     val titleKey: String? = null,
     val messageKey: String? = null,
-    val basisKey: String? = null
+    val basisKey: String? = null,
+    /** Robust Shift Method confidence score (0.0-1.0); null for non-comparison findings. Used to caveat findings below the "strong evidence" tier as an early pattern rather than a confident claim. */
+    val confidence: Double? = null
 )
 
 enum class FindingSeverity {
@@ -669,7 +671,9 @@ data class Finding(
     val basis: String,
     val titleKey: String? = null,
     val messageKey: String? = null,
-    val basisKey: String? = null
+    val basisKey: String? = null,
+    /** Robust Shift Method confidence score (0.0-1.0): |Cliff's Delta| x sample-size weight x source-reliability weight. Null for non-comparison findings. */
+    val confidence: Double? = null
 ) {
     fun toCardModel(): FindingCardModel = FindingCardModel(
         id = stableKey,
@@ -681,7 +685,8 @@ data class Finding(
         sourceRuleId = sourceRuleId,
         titleKey = titleKey,
         messageKey = messageKey,
-        basisKey = basisKey
+        basisKey = basisKey,
+        confidence = confidence
     )
 }
 
