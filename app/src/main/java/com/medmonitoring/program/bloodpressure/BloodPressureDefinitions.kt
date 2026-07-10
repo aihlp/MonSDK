@@ -336,17 +336,23 @@ object BloodPressureDefinitions {
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.BLOOD_PRESSURE,
                     metricMappings = mapOf("systolic" to "systolic", "diastolic" to "diastolic"),
-                    role = HealthConnectMappingRole.PRIMARY_METRIC
+                    role = HealthConnectMappingRole.PRIMARY_METRIC,
+                    complianceLabel = "Blood Pressure",
+                    complianceReason = "Primary measurement for monitoring hypertension and cardiovascular health."
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.HEART_RATE,
                     metricMappings = mapOf("beatsPerMinute" to "pulse"),
-                    role = HealthConnectMappingRole.PRIMARY_METRIC
+                    role = HealthConnectMappingRole.PRIMARY_METRIC,
+                    complianceLabel = "Heart Rate",
+                    complianceReason = "Heart rate variability and average rate provide critical cardiovascular insights."
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.STEPS,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Daily Steps",
+                    complianceReason = "Activity level and exercise patterns correlate with blood pressure regulation.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.steps.count",
@@ -360,6 +366,8 @@ object BloodPressureDefinitions {
                     recordType = HealthConnectRecordType.EXERCISE,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Exercise Sessions",
+                    complianceReason = "Physical activity duration and frequency impact blood pressure management.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.exercise.durationMinutes",
@@ -373,6 +381,8 @@ object BloodPressureDefinitions {
                     recordType = HealthConnectRecordType.SLEEP,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Sleep Duration",
+                    complianceReason = "Sleep quality and quantity significantly affect blood pressure levels and cardiovascular health.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.sleep.durationHours",
@@ -386,6 +396,8 @@ object BloodPressureDefinitions {
                     recordType = HealthConnectRecordType.WEIGHT,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Body Weight",
+                    complianceReason = "Weight management is essential for blood pressure control and overall hypertension management.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.weight.weight",

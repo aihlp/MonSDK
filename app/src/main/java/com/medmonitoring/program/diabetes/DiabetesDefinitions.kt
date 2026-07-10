@@ -379,12 +379,16 @@ object DiabetesDefinitions {
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.BLOOD_GLUCOSE,
                     metricMappings = mapOf("level" to "glucose"),
-                    role = HealthConnectMappingRole.PRIMARY_METRIC
+                    role = HealthConnectMappingRole.PRIMARY_METRIC,
+                    complianceLabel = "Blood Glucose",
+                    complianceReason = "Core measurement for diabetes monitoring and glycemic control assessment."
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.WEIGHT,
                     metricMappings = mapOf("weight" to "weight"),
-                    role = HealthConnectMappingRole.PRIMARY_METRIC
+                    role = HealthConnectMappingRole.PRIMARY_METRIC,
+                    complianceLabel = "Body Weight",
+                    complianceReason = "Weight is a primary factor in diabetes management and glycemic control."
                 ),
                 // Cross-context: blood pressure is read for sugar patients as a CONTEXT signal only.
                 // The existing tag matrix transforms high readings into a "High BP" context tag.
@@ -392,6 +396,8 @@ object DiabetesDefinitions {
                     recordType = HealthConnectRecordType.BLOOD_PRESSURE,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Blood Pressure",
+                    complianceReason = "Blood pressure monitoring is important for diabetics to detect cardiovascular complications.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.blood_pressure.systolic",
@@ -411,6 +417,8 @@ object DiabetesDefinitions {
                     recordType = HealthConnectRecordType.STEPS,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Daily Steps",
+                    complianceReason = "Physical activity improves insulin sensitivity and helps regulate blood glucose levels.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.steps.count",
@@ -424,6 +432,8 @@ object DiabetesDefinitions {
                     recordType = HealthConnectRecordType.EXERCISE,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Exercise Sessions",
+                    complianceReason = "Regular exercise is essential for diabetes management and blood glucose control.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.exercise.durationMinutes",
@@ -437,6 +447,8 @@ object DiabetesDefinitions {
                     recordType = HealthConnectRecordType.SLEEP,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Sleep Duration",
+                    complianceReason = "Sleep duration and quality affect blood glucose regulation and insulin sensitivity.",
                     rules = listOf(
                         SensorRule(
                             sensorId = "hc.sleep.durationHours",

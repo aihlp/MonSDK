@@ -1,6 +1,9 @@
 package com.medmonitoring.core.analytics
 
 import com.medmonitoring.core.domain.model.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -84,7 +87,12 @@ sealed interface AnalyticsRule {
 
 @Singleton
 class AnalyticsEngine @Inject constructor() {
-    fun calculate(records: List<UserRecord>, schema: ProgramAnalyticsSchema): AnalyticsState {
+    fun calculate(
+        records: List<UserRecord>,
+        schema: ProgramAnalyticsSchema,
+        rawSourceEvents: List<RawSourceEvent> = emptyList(),
+        integrations: PlatformIntegrationConfig = PlatformIntegrationConfig()
+    ): AnalyticsState {
         val dashboardMetrics = buildDashboardMetrics(records, schema)
         val dataSummary = buildDataSummary(records, schema)
         val ruleFindings = schema.rules.flatMap { it.evaluate(records, schema) }
@@ -96,12 +104,14 @@ class AnalyticsEngine @Inject constructor() {
                     .thenByDescending { it.confidence ?: 0.0 }
                     .thenBy { it.stableKey }
             )
+        val sensorDataCards = buildSensorDataCards(rawSourceEvents, integrations)
         return AnalyticsState(
             dashboardMetrics = dashboardMetrics,
             showcaseFindings = allFindings.take(10).map { it.toCardModel() },
             allFindings = allFindings,
             dataSummary = dataSummary,
-            analysisLevel = analysisLevelFor(records.size)
+            analysisLevel = analysisLevelFor(records.size),
+            sensorDataCards = sensorDataCards
         )
     }
 
@@ -205,6 +215,70 @@ class AnalyticsEngine @Inject constructor() {
             messageKey = "msg_doctor_recommendation",
             basisKey = "basis_doctor_recommendation"
         )
+    }
+
+    private fun buildSensorDataCards(
+        rawSourceEvents: List<RawSourceEvent>,
+        integrations: PlatformIntegrationConfig
+    ): List<SensorDataCard> {
+        if (rawSourceEvents.isEmpty() || integrations.healthConnectMappings.isEmpty()) return emptyList()
+
+        val cards = mutableListOf<SensorDataCard>()
+        for (mapping in integrations.healthConnectMappings) {
+            val recordType = mapping.recordType
+            val eventsForType = rawSourceEvents.filter { event ->
+                try {
+                    val json = Json.parseToJsonElement(event.payloadJson).jsonObject
+                    json["sourceRecordId"]?.jsonPrimitive?.content?.contains(recordType.name, ignoreCase = true) == true
+                } catch (e: Exception) {
+                    false
+                }
+            }.sortedByDescending { it.sourceTimestamp }.take(20)
+
+            if (eventsForType.isEmpty()) continue
+
+            val values = eventsForType.mapNotNull { event ->
+                try {
+                    val json = Json.parseToJsonElement(event.payloadJson).jsonObject
+                    when (recordType) {
+                        HealthConnectRecordType.BLOOD_PRESSURE -> {
+                            json["systolic"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                                ?: json["diastolic"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                        }
+                        HealthConnectRecordType.HEART_RATE -> json["pulse"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                        HealthConnectRecordType.BLOOD_GLUCOSE -> json["glucose"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                        HealthConnectRecordType.STEPS -> json["steps"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                        HealthConnectRecordType.WEIGHT -> json["weight"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                        HealthConnectRecordType.EXERCISE -> json["exercise"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                        HealthConnectRecordType.SLEEP -> json["sleep"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+
+            if (values.isNotEmpty()) {
+                cards.add(
+                    SensorDataCard(
+                        recordType = recordType,
+                        label = mapping.complianceLabel.ifEmpty { recordType.name },
+                        unit = when (recordType) {
+                            HealthConnectRecordType.BLOOD_PRESSURE -> "mmHg"
+                            HealthConnectRecordType.HEART_RATE -> "bpm"
+                            HealthConnectRecordType.BLOOD_GLUCOSE -> "mmol/L"
+                            HealthConnectRecordType.STEPS -> "steps"
+                            HealthConnectRecordType.WEIGHT -> "kg"
+                            HealthConnectRecordType.EXERCISE -> "min"
+                            HealthConnectRecordType.SLEEP -> "hours"
+                        },
+                        latestValue = values.firstOrNull(),
+                        last20Values = values.reversed(),
+                        complianceReason = mapping.complianceReason
+                    )
+                )
+            }
+        }
+        return cards
     }
 }
 

@@ -190,18 +190,24 @@ object MoodDefinitions {
                     recordType = HealthConnectRecordType.STEPS,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Daily Steps",
+                    complianceReason = "Physical activity significantly influences mood, energy, and mental health outcomes.",
                     rules = listOf(SensorRule("hc.steps.count", TransformType.TAG, threshold = 3000.0, targetTag = "Active Walking"))
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.EXERCISE,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Exercise Sessions",
+                    complianceReason = "Exercise is a scientifically-proven intervention for improving mood and mental wellness.",
                     rules = listOf(SensorRule("hc.exercise.durationMinutes", TransformType.TAG, threshold = 10.0, targetTag = "Workout"))
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.SLEEP,
                     metricMappings = emptyMap(),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
+                    complianceLabel = "Sleep Duration",
+                    complianceReason = "Sleep quality and quantity are fundamental factors affecting mood, energy, and cognitive function.",
                     rules = listOf(SensorRule("hc.sleep.durationHours", TransformType.TAG, threshold = 7.0, targetTag = "Good Sleep"))
                 )
             ),

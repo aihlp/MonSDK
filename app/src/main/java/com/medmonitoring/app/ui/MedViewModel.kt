@@ -190,11 +190,17 @@ class MedViewModel @Inject constructor(
             }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    private val rawSourceEvents = flow {
+        emit(repository.getAllRawEvents())
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val analytics = combine(records, unitPreferences.state) { current, prefs ->
+    val analytics = combine(records, unitPreferences.state, rawSourceEvents) { current, prefs, rawEvents ->
         val raw = analyticsEngine.calculate(
             recordMapper.mapAll(current.orEmpty()),
-            analyticsSchema
+            analyticsSchema,
+            rawEvents,
+            program.integrations
         )
         // Re-render dashboard metrics and findings in the user's selected units.
         AnalyticsUnitFormatter.apply(raw, program, uiDefinition, prefs)

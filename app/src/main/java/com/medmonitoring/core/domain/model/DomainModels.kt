@@ -467,7 +467,9 @@ data class HealthConnectMapping(
     val recordType: HealthConnectRecordType,
     val metricMappings: Map<String, String>,
     val role: HealthConnectMappingRole = HealthConnectMappingRole.PRIMARY_METRIC,
-    val rules: List<SensorRule> = emptyList()
+    val rules: List<SensorRule> = emptyList(),
+    val complianceLabel: String = "",
+    val complianceReason: String = ""
 )
 
 data class PlatformIntegrationConfig(
@@ -690,12 +692,24 @@ data class Finding(
     )
 }
 
+data class SensorDataCard(
+    val recordType: HealthConnectRecordType,
+    val label: String,
+    val labelKey: String? = null,
+    val unit: String,
+    val latestValue: Double?,
+    val last20Values: List<Double> = emptyList(),
+    val complianceReason: String = "",
+    val complianceReasonKey: String? = null
+)
+
 data class AnalyticsState(
     val dashboardMetrics: List<StatisticMetric>,
     val showcaseFindings: List<FindingCardModel>,
     val allFindings: List<Finding>,
     val dataSummary: DataSummary,
-    val analysisLevel: AnalysisLevel
+    val analysisLevel: AnalysisLevel,
+    val sensorDataCards: List<SensorDataCard> = emptyList()
 ) {
     val findings: List<FindingCardModel>
         get() = showcaseFindings

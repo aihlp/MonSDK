@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -66,6 +67,101 @@ internal fun StatisticsScreen(viewModel: MedViewModel) {
                 onSelectUnit = viewModel::selectUnit,
                 medicationMonitoringEnabled = collectionState.medicationMonitoringEnabled
             )
+        }
+        if (analytics.sensorDataCards.isNotEmpty()) {
+            SensorDataSection(analytics.sensorDataCards)
+        }
+    }
+}
+
+@Composable
+private fun SensorDataSection(cards: List<SensorDataCard>) {
+    if (cards.isEmpty()) return
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            "Sensor Data",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ) {
+            items(cards) { card ->
+                SensorDataTile(card)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SensorDataTile(card: SensorDataCard) {
+    val visuals = LocalProgramVisuals.current
+    Card(
+        modifier = Modifier
+            .width(200.dp)
+            .wrapContentHeight(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(visuals.shapes.cardBorderWidthDp.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                card.label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (card.latestValue != null) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "%.1f".format(card.latestValue),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = visuals.severityPalette.getValue(SeverityLevel.Normal).contentHex.toColor()
+                    )
+                    Text(
+                        " ${card.unit}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                }
+            } else {
+                Text(
+                    "No data",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (card.last20Values.isNotEmpty()) {
+                Text(
+                    "${card.last20Values.size} records",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (card.complianceReason.isNotEmpty()) {
+                Text(
+                    card.complianceReason,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
         }
     }
 }
