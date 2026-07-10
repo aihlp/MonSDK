@@ -47,7 +47,7 @@ internal fun StatisticsScreen(viewModel: MedViewModel) {
         if (blocks.contains(WidgetType.AnalyticsSummaryWidget) &&
             ConfigStrictMode.assertStatisticsWidgetAllowed(viewModel.uiDefinition, WidgetType.AnalyticsSummaryWidget)
         ) {
-            KeyMetricsSection(analytics.dashboardMetrics)
+            KeyMetricsSection(analytics.dashboardMetrics, analytics.sensorDataCards)
         }
         if (blocks.contains(WidgetType.AnalyticsDetailsWidget) &&
             ConfigStrictMode.assertStatisticsWidgetAllowed(viewModel.uiDefinition, WidgetType.AnalyticsDetailsWidget)
@@ -68,110 +68,19 @@ internal fun StatisticsScreen(viewModel: MedViewModel) {
                 medicationMonitoringEnabled = collectionState.medicationMonitoringEnabled
             )
         }
-        if (analytics.sensorDataCards.isNotEmpty()) {
-            SensorDataSection(analytics.sensorDataCards)
-        }
     }
 }
 
 @Composable
-private fun SensorDataSection(cards: List<SensorDataCard>) {
-    if (cards.isEmpty()) return
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            "Sensor Data",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 0.dp)
-        ) {
-            items(cards) { card ->
-                SensorDataTile(card)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SensorDataTile(card: SensorDataCard) {
+private fun KeyMetricsSection(metrics: List<StatisticMetric>, sensorCards: List<SensorDataCard>) {
     val visuals = LocalProgramVisuals.current
-    Card(
-        modifier = Modifier
-            .width(200.dp)
-            .wrapContentHeight(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(visuals.shapes.cardBorderWidthDp.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                card.label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (card.latestValue != null) {
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        "%.1f".format(card.latestValue),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = visuals.severityPalette.getValue(SeverityLevel.Normal).contentHex.toColor()
-                    )
-                    Text(
-                        " ${card.unit}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                }
-            } else {
-                Text(
-                    "No data",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (card.last20Values.isNotEmpty()) {
-                Text(
-                    "${card.last20Values.size} records",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (card.complianceReason.isNotEmpty()) {
-                Text(
-                    card.complianceReason,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun KeyMetricsSection(metrics: List<StatisticMetric>) {
-    val visuals = LocalProgramVisuals.current
-    val cardWidth = metrics.maxOfOrNull { metric ->
+    val widestMetricChars = metrics.maxOfOrNull { metric ->
         maxOf(metric.label.length, metric.value.length + (metric.unit?.length ?: 0))
-    }?.let { (72 + it * 4).coerceIn(96, 156).dp } ?: 96.dp
+    } ?: 0
+    val widestSensorChars = sensorCards.maxOfOrNull { card ->
+        maxOf(card.label.length, (card.latestValue?.let { "%.1f".format(it) }?.length ?: 1) + card.unit.length)
+    } ?: 0
+    val cardWidth = (72 + maxOf(widestMetricChars, widestSensorChars) * 4).coerceIn(96, 156).dp
     Column(Modifier.fillMaxWidth()) {
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(visuals.components.summary.itemGapDp.dp),
@@ -179,6 +88,46 @@ private fun KeyMetricsSection(metrics: List<StatisticMetric>) {
             items(metrics) { metric ->
                 MetricTile(metric, visuals, cardWidth)
             }
+            items(sensorCards) { card ->
+                SensorMetricTile(card, visuals, cardWidth)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SensorMetricTile(card: SensorDataCard, visuals: ProgramVisualConfig, cardWidth: Dp) {
+    val accent = visuals.severityPalette.getValue(SeverityLevel.Normal).contentHex.toColor()
+    Card(
+        modifier = Modifier.width(cardWidth).height(92.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(visuals.shapes.cardBorderWidthDp.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                if (card.latestValue != null) {
+                    Text(
+                        "%.1f".format(card.latestValue),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = accent,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(" ${card.unit}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text("-", style = MaterialTheme.typography.headlineSmall, color = accent, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                card.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2
+            )
         }
     }
 }

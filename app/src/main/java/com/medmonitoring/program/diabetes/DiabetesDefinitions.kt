@@ -179,7 +179,7 @@ object DiabetesDefinitions {
             MetricComponent("steps", "Steps", "steps", 0..50000, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
             MetricComponent("exercise", "Exercise", "min", 0..600, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
             MetricComponent("sleep", "Sleep", "hours", 0..24, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false)
-        ),
+        ) + HealthContextCatalog.hiddenSensorMetricComponents(glucosePalette),
         recordSchema = RecordField.entries,
         tagGroups = listOf(
             TagGroupDefinition(

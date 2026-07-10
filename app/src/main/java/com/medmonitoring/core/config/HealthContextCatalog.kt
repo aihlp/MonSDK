@@ -1,10 +1,14 @@
 package com.medmonitoring.core.config
 
 import android.hardware.Sensor
+import com.medmonitoring.core.domain.model.AggregationStrategy
 import com.medmonitoring.core.domain.model.ComparisonOperator
 import com.medmonitoring.core.domain.model.ContextDomain
 import com.medmonitoring.core.domain.model.ContextPriority
 import com.medmonitoring.core.domain.model.HardwareSensorConfig
+import com.medmonitoring.core.domain.model.MetricComponent
+import com.medmonitoring.core.domain.model.MetricInputStyle
+import com.medmonitoring.core.domain.model.MetricZonePalette
 import com.medmonitoring.core.domain.model.SensorRule
 import com.medmonitoring.core.domain.model.TransformType
 
@@ -42,6 +46,30 @@ object HealthContextCatalog {
             ContextDomain.DATA_QUALITY, greaterThan(0.5, "context.quality.device_off_body"))
     )
 
+    /**
+     * Hidden (isVisible/isTracked = false) metric components for every catalog sensor - not manually
+     * entered, but declared so NormalizerService can persist each sensor's raw reading (captured at
+     * manual-save time into the record payload's "sensorContext" object) as a real measurement, and
+     * so SensorDataCard/correlation rules have actual numeric history to work with instead of only the
+     * derived threshold tag (e.g. "context.environment.dark").
+     */
+    fun hiddenSensorMetricComponents(palette: MetricZonePalette): List<MetricComponent> =
+        hardwareSensors.map { sensor ->
+            MetricComponent(
+                id = sensor.metricId(),
+                label = sensor.displayName,
+                unit = sensor.unit,
+                inputRange = 0..100000,
+                inputStyle = MetricInputStyle.NumericField,
+                palette = palette,
+                aggregationStrategy = AggregationStrategy.Average,
+                defaultValue = null,
+                isRequired = false,
+                isTracked = false,
+                isVisible = false
+            )
+        }
+
     private fun sensor(
         type: Int,
         id: String,
@@ -73,3 +101,6 @@ object HealthContextCatalog {
         targetTag = tag
     )
 }
+
+/** Stable metric id every raw on-device sensor reading is stored under in UserRecord.measurements. */
+fun HardwareSensorConfig.metricId(): String = "sensor_" + sensorId.removePrefix("android.sensor.")

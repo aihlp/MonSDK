@@ -2,6 +2,7 @@ package com.medmonitoring.core.normalization
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.medmonitoring.core.config.metricId
 import com.medmonitoring.core.domain.model.ComputedMetricFormula
 import com.medmonitoring.core.domain.model.Measurement
 import com.medmonitoring.core.domain.model.NormalizedObservation
@@ -171,7 +172,8 @@ class NormalizerService @Inject constructor(
             (this["measurements"]?.jsonObject?.get(metric.id)?.jsonPrimitive?.doubleOrNull ?: this[metric.id]?.jsonPrimitive?.doubleOrNull)
                 ?.let { metric.id to it }
         }.toMap()
-        val sourceValues = directValues + profileMetricValues()
+        val sensorValues = sensorContextValues()
+        val sourceValues = directValues + sensorValues + profileMetricValues()
         val computedValues = program.metricComponents.mapNotNull { metric ->
             val computed = metric.computedFrom ?: return@mapNotNull null
             val value = when (computed.formula) {
@@ -184,10 +186,22 @@ class NormalizerService @Inject constructor(
             }
             value?.let { metric.id to it }
         }.toMap()
-        val values = directValues + computedValues
+        val values = directValues + sensorValues + computedValues
         return program.metricComponents.mapNotNull { metric ->
             values[metric.id]?.let { Measurement(metric.id, it, metric.unit) }
         }
+    }
+
+    /**
+     * Raw on-device hardware sensor readings captured at manual-save time into the record payload's
+     * "sensorContext" object (see MedViewModel.saveRecord). Only manual records carry this key -
+     * Health Connect-sourced payloads have no on-device sensor context, so this is empty for them.
+     */
+    private fun JsonObject.sensorContextValues(): Map<String, Double> {
+        val sensorContext = this["sensorContext"]?.jsonObject ?: return emptyMap()
+        return program.integrations.hardwareSensors.mapNotNull { sensor ->
+            sensorContext[sensor.sensorId]?.jsonPrimitive?.doubleOrNull?.let { sensor.metricId() to it }
+        }.toMap()
     }
 
     private fun profileMetricValues(): Map<String, Double> {

@@ -1,5 +1,6 @@
 package com.medmonitoring.core.analytics
 
+import com.medmonitoring.core.config.metricId
 import com.medmonitoring.core.domain.model.*
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -221,7 +222,8 @@ class AnalyticsEngine @Inject constructor() {
         records: List<UserRecord>,
         integrations: PlatformIntegrationConfig
     ): List<SensorDataCard> {
-        if (records.isEmpty() || integrations.healthConnectMappings.isEmpty()) return emptyList()
+        if (records.isEmpty()) return emptyList()
+        val sorted = records.sortedByDescending { it.timestamp }
 
         val cards = mutableListOf<SensorDataCard>()
         for (mapping in integrations.healthConnectMappings) {
@@ -236,15 +238,12 @@ class AnalyticsEngine @Inject constructor() {
                 HealthConnectRecordType.SLEEP -> "sleep"
             }
 
-            val values = records.mapNotNull { it.measurement(metricKey)?.value }
-                .sortedByDescending { it }
-                .take(20)
-
+            val values = sorted.mapNotNull { it.measurement(metricKey)?.value }.take(20)
             if (values.isEmpty()) continue
 
             cards.add(
                 SensorDataCard(
-                    recordType = recordType,
+                    sensorKey = recordType.name,
                     label = mapping.complianceLabel.ifEmpty { recordType.name },
                     unit = when (recordType) {
                         HealthConnectRecordType.BLOOD_PRESSURE -> "mmHg"
@@ -258,6 +257,26 @@ class AnalyticsEngine @Inject constructor() {
                     latestValue = values.firstOrNull(),
                     last20Values = values.reversed(),
                     complianceReason = mapping.complianceReason
+                )
+            )
+        }
+
+        // Sensor Laboratory: every on-device hardware sensor the user has enabled (accelerometer,
+        // pressure, light, humidity, proximity, etc). These are captured only on manual saves (see
+        // NormalizerService.sensorContextValues), so this surfaces whatever the user has actually
+        // been recording, not just the Health Connect subset above.
+        for (sensor in integrations.hardwareSensors) {
+            val metricKey = sensor.metricId()
+            val values = sorted.mapNotNull { it.measurement(metricKey)?.value }.take(20)
+            if (values.isEmpty()) continue
+
+            cards.add(
+                SensorDataCard(
+                    sensorKey = metricKey,
+                    label = sensor.displayName,
+                    unit = sensor.unit,
+                    latestValue = values.firstOrNull(),
+                    last20Values = values.reversed()
                 )
             )
         }

@@ -108,7 +108,7 @@ object BloodPressureDefinitions {
             MetricComponent("exercise", "Exercise", "min", 0..600, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
             MetricComponent("sleep", "Sleep", "hours", 0..24, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
             MetricComponent("weight", "Weight", "kg", 30..250, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false)
-        ),
+        ) + HealthContextCatalog.hiddenSensorMetricComponents(vitalPalette),
         recordSchema = RecordField.entries,
         tagGroups = listOf(
             TagGroupDefinition(
