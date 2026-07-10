@@ -76,6 +76,7 @@
     <string name="group_other_medications">Andere medicijnen</string>
     <string name="group_custom">Aangepast</string>
     <string name="group_time_of_day">Tijdstip</string>
+    <string name="group_context">Gezondheidscontext</string>
     <string name="tag_walking">Wandelen</string>
     <string name="tag_cardio">Cardio</string>
     <string name="tag_stretching">Stretchen</string>

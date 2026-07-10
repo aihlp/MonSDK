@@ -102,7 +102,13 @@ object MoodDefinitions {
         metricComponents = listOf(
             MetricComponent("mood", "Mood", "🌀/10", 1..10, 6..10, 4..5, MetricInputStyle.ScaleSlider, moodPalette, AggregationStrategy.Average, 7, labelKey = "metric_mood"),
             MetricComponent("energy", "Energy", "⚡/10", 1..10, 6..10, 4..5, MetricInputStyle.ScaleSlider, moodPalette, AggregationStrategy.Average, 6, labelKey = "metric_energy"),
-            MetricComponent("dose", "Dose", "mg", 0..1000, inputStyle = MetricInputStyle.NumericField, palette = moodPalette, defaultValue = null, isRequired = false, labelKey = "dose")
+            MetricComponent("dose", "Dose", "mg", 0..1000, inputStyle = MetricInputStyle.NumericField, palette = moodPalette, defaultValue = null, isRequired = false, labelKey = "dose"),
+            // Hidden Health Connect context metrics: not manually entered (isVisible/isTracked = false),
+            // but stored as real measurements so SensorDataCard and correlation rules have actual values
+            // to work with instead of only a derived boolean tag.
+            MetricComponent("steps", "Steps", "steps", 0..50000, inputStyle = MetricInputStyle.NumericField, palette = moodPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("exercise", "Exercise", "min", 0..600, inputStyle = MetricInputStyle.NumericField, palette = moodPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("sleep", "Sleep", "hours", 0..24, inputStyle = MetricInputStyle.NumericField, palette = moodPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false)
         ),
         recordSchema = RecordField.entries,
         tagGroups = tagGroups(),
@@ -188,7 +194,7 @@ object MoodDefinitions {
             healthConnectMappings = listOf(
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.STEPS,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("count" to "steps"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Daily Steps",
                     complianceReason = "Physical activity significantly influences mood, energy, and mental health outcomes.",
@@ -196,7 +202,7 @@ object MoodDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.EXERCISE,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("durationMinutes" to "exercise"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Exercise Sessions",
                     complianceReason = "Exercise is a scientifically-proven intervention for improving mood and mental wellness.",
@@ -204,7 +210,7 @@ object MoodDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.SLEEP,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("durationHours" to "sleep"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Sleep Duration",
                     complianceReason = "Sleep quality and quantity are fundamental factors affecting mood, energy, and cognitive function.",
@@ -281,7 +287,11 @@ object MoodDefinitions {
             TagGroupConfig("unhealthy", "Risk factors", "group_unhealthy", DimensionRole.Harmful),
             TagGroupConfig("other_medications", "Other Medications", "group_other_medications", DimensionRole.Medication),
             TagGroupConfig("custom", "Custom", "group_custom", DimensionRole.Custom),
-            TagGroupConfig("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
+            TagGroupConfig("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System),
+            // Health Connect sensor-derived tags (Active Walking, Workout, Good Sleep). System role:
+            // auto-generated from device data, never user-forgotten, so MetricByTagRule can use the
+            // reliable WITH/WITHOUT partition (AUTOMATIC_TAG_RELIABILITY).
+            TagGroupConfig("context", "Health context", "group_context", DimensionRole.System)
         ),
         rules = listOf(
             AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
@@ -295,15 +305,18 @@ object MoodDefinitions {
             FrequentTagRule("healthy"),
             FrequentTagRule("unhealthy"),
             FrequentTagRule("other_medications"),
+            FrequentTagRule("context"),
             FrequentTagCombinationRule(listOf("negative_emotions", "symptoms")),
             MetricByTagRule("mood", "positive_emotions"),
             MetricByTagRule("mood", "negative_emotions"),
             MetricByTagRule("mood", "symptoms"),
             MetricByTagRule("mood", "healthy"),
             MetricByTagRule("mood", "unhealthy"),
+            MetricByTagRule("mood", "context"),
             MetricByTagRule("energy", "healthy"),
             MetricByTagRule("energy", "unhealthy"),
             MetricByTagRule("energy", "symptoms"),
+            MetricByTagRule("energy", "context"),
             TrendRule("mood"),
             TrendRule("energy"),
             AnomalyRule("mood"),
@@ -328,7 +341,7 @@ object MoodDefinitions {
         "graph_empty_mood_title", "graph_empty_mood_message", "graph_empty_mood_action",
         "graph_empty_mood_instruction_1", "graph_empty_mood_instruction_2",
         "group_healthy", "group_unhealthy", "group_positive_emotions", "group_negative_emotions",
-        "group_symptoms", "group_other_medications", "group_custom", "group_time_of_day",
+        "group_symptoms", "group_other_medications", "group_custom", "group_time_of_day", "group_context",
         "tag_therapy", "tag_journaling", "tag_meditation", "tag_rest", "tag_creative_activity", "tag_sunlight", "tag_social_support",
         "tag_alcohol", "tag_poor_sleep", "tag_overwork", "tag_conflict", "tag_caffeine", "tag_isolation", "tag_doomscrolling",
         "tag_calm", "tag_joy", "tag_hope", "tag_gratitude", "tag_interest", "tag_confidence",

@@ -76,6 +76,7 @@
     <string name="group_other_medications">기타 약물</string>
     <string name="group_custom">사용자 정의</string>
     <string name="group_time_of_day">시간대</string>
+    <string name="group_context">건강 컨텍스트</string>
     <string name="tag_walking">걷기</string>
     <string name="tag_cardio">유산소 운동</string>
     <string name="tag_stretching">스트레칭</string>

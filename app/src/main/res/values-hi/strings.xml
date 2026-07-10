@@ -76,6 +76,7 @@
     <string name="group_other_medications">अन्य दवाएं</string>
     <string name="group_custom">कस्टम</string>
     <string name="group_time_of_day">दिन का समय</string>
+    <string name="group_context">स्वास्थ्य संदर्भ</string>
     <string name="tag_walking">पैदल चलना</string>
     <string name="tag_cardio">कार्डियो</string>
     <string name="tag_stretching">स्ट्रेचिंग</string>

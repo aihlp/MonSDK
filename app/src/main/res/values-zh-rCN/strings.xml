@@ -76,6 +76,7 @@
     <string name="group_other_medications">其他药物</string>
     <string name="group_custom">自定义</string>
     <string name="group_time_of_day">时间段</string>
+    <string name="group_context">健康背景</string>
     <string name="tag_walking">散步</string>
     <string name="tag_cardio">有氧运动</string>
     <string name="tag_stretching">拉伸</string>

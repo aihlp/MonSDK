@@ -174,6 +174,7 @@
     <string name="group_other_medications">Otros medicamentos</string>
     <string name="group_custom">Personalizado</string>
     <string name="group_time_of_day">Momento del día</string>
+    <string name="group_context">Contexto de salud</string>
     <string name="tag_walking">Caminar</string>
     <string name="tag_cardio">Cardio</string>
     <string name="tag_stretching">Estiramientos</string>

@@ -76,6 +76,7 @@
     <string name="group_other_medications">他の薬</string>
     <string name="group_custom">カスタム</string>
     <string name="group_time_of_day">時間帯</string>
+    <string name="group_context">健康コンテキスト</string>
     <string name="tag_walking">ウォーキング</string>
     <string name="tag_cardio">有酸素運動</string>
     <string name="tag_stretching">ストレッチ</string>

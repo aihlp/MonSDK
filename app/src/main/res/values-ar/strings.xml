@@ -76,6 +76,7 @@
     <string name="group_other_medications">أدوية أخرى</string>
     <string name="group_custom">مخصص</string>
     <string name="group_time_of_day">الوقت من اليوم</string>
+    <string name="group_context">سياق صحي</string>
     <string name="tag_walking">المشي</string>
     <string name="tag_cardio">تمارين الكارديو</string>
     <string name="tag_stretching">التمدد</string>
