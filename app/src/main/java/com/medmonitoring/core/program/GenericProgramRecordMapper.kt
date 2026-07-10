@@ -22,7 +22,13 @@ class GenericProgramRecordMapper(
                     if (measurementById[metric.id] == null) add("missing_${metric.id}")
                 }
         }
-        val configuredDimensionGroups = program.tagGroups.map { it.id }.toSet()
+        // "context" is not a manual tag group (it never appears in program.tagGroups / the
+        // TagGroupsWidget UI) - it's the system-generated group AutomatedEventAggregator and
+        // CalendarContextTagger write sensor- and calendar-derived tags into (Active Walking,
+        // Good Sleep, weekday/weekend, etc). It must stay allow-listed here so those dimensions
+        // reach AnalyticsEngine's MetricByTagRule/FrequentTagRule("context") instead of being
+        // silently dropped before analytics ever sees them.
+        val configuredDimensionGroups = program.tagGroups.map { it.id }.toSet() + "context"
         val explicitDimensions = record.dimensions.filter { it.group in configuredDimensionGroups }
         return UserRecord(
             id = record.id,
