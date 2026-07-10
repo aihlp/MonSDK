@@ -90,7 +90,7 @@ class AnalyticsEngine @Inject constructor() {
     fun calculate(
         records: List<UserRecord>,
         schema: ProgramAnalyticsSchema,
-        rawSourceEvents: List<RawSourceEvent> = emptyList(),
+        rawSourceEvents: List<RawSourceEvent> = emptyList(), // Deprecated: extracted from UserRecord instead
         integrations: PlatformIntegrationConfig = PlatformIntegrationConfig()
     ): AnalyticsState {
         val dashboardMetrics = buildDashboardMetrics(records, schema)
@@ -104,7 +104,7 @@ class AnalyticsEngine @Inject constructor() {
                     .thenByDescending { it.confidence ?: 0.0 }
                     .thenBy { it.stableKey }
             )
-        val sensorDataCards = buildSensorDataCards(rawSourceEvents, integrations)
+        val sensorDataCards = buildSensorDataCards(records, integrations)
         return AnalyticsState(
             dashboardMetrics = dashboardMetrics,
             showcaseFindings = allFindings.take(10).map { it.toCardModel() },
@@ -218,65 +218,48 @@ class AnalyticsEngine @Inject constructor() {
     }
 
     private fun buildSensorDataCards(
-        rawSourceEvents: List<RawSourceEvent>,
+        records: List<UserRecord>,
         integrations: PlatformIntegrationConfig
     ): List<SensorDataCard> {
-        if (rawSourceEvents.isEmpty() || integrations.healthConnectMappings.isEmpty()) return emptyList()
+        if (records.isEmpty() || integrations.healthConnectMappings.isEmpty()) return emptyList()
 
         val cards = mutableListOf<SensorDataCard>()
         for (mapping in integrations.healthConnectMappings) {
             val recordType = mapping.recordType
-            val eventsForType = rawSourceEvents.filter { event ->
-                try {
-                    val json = Json.parseToJsonElement(event.payloadJson).jsonObject
-                    json["sourceRecordId"]?.jsonPrimitive?.content?.contains(recordType.name, ignoreCase = true) == true
-                } catch (e: Exception) {
-                    false
-                }
-            }.sortedByDescending { it.sourceTimestamp }.take(20)
-
-            if (eventsForType.isEmpty()) continue
-
-            val values = eventsForType.mapNotNull { event ->
-                try {
-                    val json = Json.parseToJsonElement(event.payloadJson).jsonObject
-                    when (recordType) {
-                        HealthConnectRecordType.BLOOD_PRESSURE -> {
-                            json["systolic"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                                ?: json["diastolic"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                        }
-                        HealthConnectRecordType.HEART_RATE -> json["pulse"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                        HealthConnectRecordType.BLOOD_GLUCOSE -> json["glucose"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                        HealthConnectRecordType.STEPS -> json["steps"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                        HealthConnectRecordType.WEIGHT -> json["weight"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                        HealthConnectRecordType.EXERCISE -> json["exercise"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                        HealthConnectRecordType.SLEEP -> json["sleep"]?.jsonPrimitive?.content?.toDoubleOrNull()
-                    }
-                } catch (e: Exception) {
-                    null
-                }
+            val metricKey = when (recordType) {
+                HealthConnectRecordType.BLOOD_PRESSURE -> "systolic"
+                HealthConnectRecordType.HEART_RATE -> "pulse"
+                HealthConnectRecordType.BLOOD_GLUCOSE -> "glucose"
+                HealthConnectRecordType.STEPS -> "steps"
+                HealthConnectRecordType.WEIGHT -> "weight"
+                HealthConnectRecordType.EXERCISE -> "exercise"
+                HealthConnectRecordType.SLEEP -> "sleep"
             }
 
-            if (values.isNotEmpty()) {
-                cards.add(
-                    SensorDataCard(
-                        recordType = recordType,
-                        label = mapping.complianceLabel.ifEmpty { recordType.name },
-                        unit = when (recordType) {
-                            HealthConnectRecordType.BLOOD_PRESSURE -> "mmHg"
-                            HealthConnectRecordType.HEART_RATE -> "bpm"
-                            HealthConnectRecordType.BLOOD_GLUCOSE -> "mmol/L"
-                            HealthConnectRecordType.STEPS -> "steps"
-                            HealthConnectRecordType.WEIGHT -> "kg"
-                            HealthConnectRecordType.EXERCISE -> "min"
-                            HealthConnectRecordType.SLEEP -> "hours"
-                        },
-                        latestValue = values.firstOrNull(),
-                        last20Values = values.reversed(),
-                        complianceReason = mapping.complianceReason
-                    )
+            val values = records.mapNotNull { it.measurement(metricKey)?.value }
+                .sortedByDescending { it }
+                .take(20)
+
+            if (values.isEmpty()) continue
+
+            cards.add(
+                SensorDataCard(
+                    recordType = recordType,
+                    label = mapping.complianceLabel.ifEmpty { recordType.name },
+                    unit = when (recordType) {
+                        HealthConnectRecordType.BLOOD_PRESSURE -> "mmHg"
+                        HealthConnectRecordType.HEART_RATE -> "bpm"
+                        HealthConnectRecordType.BLOOD_GLUCOSE -> "mmol/L"
+                        HealthConnectRecordType.STEPS -> "steps"
+                        HealthConnectRecordType.WEIGHT -> "kg"
+                        HealthConnectRecordType.EXERCISE -> "min"
+                        HealthConnectRecordType.SLEEP -> "hours"
+                    },
+                    latestValue = values.firstOrNull(),
+                    last20Values = values.reversed(),
+                    complianceReason = mapping.complianceReason
                 )
-            }
+            )
         }
         return cards
     }
