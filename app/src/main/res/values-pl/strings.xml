@@ -76,6 +76,7 @@
     <string name="group_other_medications">Inne leki</string>
     <string name="group_custom">Własne</string>
     <string name="group_time_of_day">Pora dnia</string>
+    <string name="group_context">Kontekst zdrowotny</string>
     <string name="tag_walking">Spacer</string>
     <string name="tag_cardio">Kardio</string>
     <string name="tag_stretching">Rozciąganie</string>

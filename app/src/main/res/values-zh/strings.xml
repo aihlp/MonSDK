@@ -152,6 +152,7 @@
     <string name="more_count">+%1$d</string>
     <string name="reminder_notification_text">打开 MedMonitor 添加健康记录。</string>
     <string name="group_time_of_day">时间段</string>
+    <string name="group_context">健康背景</string>
     <string name="context_pressure_low">低气压</string>
     <string name="context_pressure_high">高气压</string>
     <string name="context_dark">暗环境</string>

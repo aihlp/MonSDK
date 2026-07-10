@@ -693,7 +693,9 @@ data class Finding(
 }
 
 data class SensorDataCard(
-    val recordType: HealthConnectRecordType,
+    /** Stable identifier - a HealthConnectRecordType name for HC-derived cards, or a hardware
+     * sensor's metric id (see HealthContextCatalog) for on-device sensor cards. */
+    val sensorKey: String,
     val label: String,
     val labelKey: String? = null,
     val unit: String,

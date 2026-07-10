@@ -108,6 +108,7 @@
     <string name="group_other_medications">Другие лекарства</string>
     <string name="group_custom">Свое</string>
     <string name="group_time_of_day">Время суток</string>
+    <string name="group_context">Контекст здоровья</string>
 
     <!-- Tags: Healthy -->
     <string name="tag_walking">Прогулка</string>

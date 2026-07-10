@@ -76,6 +76,7 @@
     <string name="group_other_medications">Diğer İlaçlar</string>
     <string name="group_custom">Özel</string>
     <string name="group_time_of_day">Günün saati</string>
+    <string name="group_context">Sağlık bağlamı</string>
     <string name="tag_walking">Yürüyüş</string>
     <string name="tag_cardio">Kardiyo</string>
     <string name="tag_stretching">Esnetme</string>

@@ -76,6 +76,7 @@
     <string name="group_other_medications">Altri farmaci</string>
     <string name="group_custom">Personalizzato</string>
     <string name="group_time_of_day">Ora del giorno</string>
+    <string name="group_context">Contesto di salute</string>
     <string name="tag_walking">Camminata</string>
     <string name="tag_cardio">Cardio</string>
     <string name="tag_stretching">Stretching</string>

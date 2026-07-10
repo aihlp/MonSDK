@@ -109,6 +109,7 @@
     <string name="group_other_medications">Other Medications</string>
     <string name="group_custom">Custom</string>
     <string name="group_time_of_day">Time of day</string>
+    <string name="group_context">Health context</string>
 
     <!-- Tags: Healthy -->
     <string name="tag_walking">Walking</string>

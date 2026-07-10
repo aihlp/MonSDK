@@ -170,8 +170,16 @@ object DiabetesDefinitions {
                         )
                     )
                 )
-            )
-        ),
+            ),
+            // Hidden Health Connect context metrics: not manually entered (isVisible/isTracked = false),
+            // but stored as real measurements so SensorDataCard and correlation rules have actual values
+            // to work with instead of only a derived boolean tag.
+            MetricComponent("systolic", "SYS", "mmHg", 70..220, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("diastolic", "DIA", "mmHg", 40..140, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("steps", "Steps", "steps", 0..50000, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("exercise", "Exercise", "min", 0..600, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("sleep", "Sleep", "hours", 0..24, inputStyle = MetricInputStyle.NumericField, palette = glucosePalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false)
+        ) + HealthContextCatalog.hiddenSensorMetricComponents(glucosePalette),
         recordSchema = RecordField.entries,
         tagGroups = listOf(
             TagGroupDefinition(
@@ -394,7 +402,7 @@ object DiabetesDefinitions {
                 // The existing tag matrix transforms high readings into a "High BP" context tag.
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.BLOOD_PRESSURE,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("systolic" to "systolic", "diastolic" to "diastolic"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Blood Pressure",
                     complianceReason = "Blood pressure monitoring is important for diabetics to detect cardiovascular complications.",
@@ -415,7 +423,7 @@ object DiabetesDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.STEPS,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("count" to "steps"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Daily Steps",
                     complianceReason = "Physical activity improves insulin sensitivity and helps regulate blood glucose levels.",
@@ -430,7 +438,7 @@ object DiabetesDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.EXERCISE,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("durationMinutes" to "exercise"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Exercise Sessions",
                     complianceReason = "Regular exercise is essential for diabetes management and blood glucose control.",
@@ -445,7 +453,7 @@ object DiabetesDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.SLEEP,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("durationHours" to "sleep"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Sleep Duration",
                     complianceReason = "Sleep duration and quality affect blood glucose regulation and insulin sensitivity.",
@@ -605,7 +613,11 @@ object DiabetesDefinitions {
             TagGroupConfig("symptoms", "Symptoms", "group_symptoms", DimensionRole.Symptom),
             TagGroupConfig("other_medications", "Other Medications", "group_other_medications", DimensionRole.Medication),
             TagGroupConfig("custom", "Custom", "group_custom", DimensionRole.Custom),
-            TagGroupConfig("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
+            TagGroupConfig("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System),
+            // Health Connect sensor-derived tags (Active Walking, Workout, Good Sleep, High BP).
+            // System role: auto-generated from device data, never user-forgotten, so MetricByTagRule
+            // can use the reliable WITH/WITHOUT partition (AUTOMATIC_TAG_RELIABILITY).
+            TagGroupConfig("context", "Health context", "group_context", DimensionRole.System)
         ),
         rules = listOf(
             AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
@@ -618,11 +630,13 @@ object DiabetesDefinitions {
             FrequentTagRule("meal_context"),
             FrequentTagRule("symptoms"),
             FrequentTagRule("other_medications"),
+            FrequentTagRule("context"),
             MetricByTagRule("glucose", "healthy"),
             MetricByTagRule("glucose", "unhealthy"),
             MetricByTagRule("glucose", "meal_context"),
             MetricByTagRule("glucose", "symptoms"),
             MetricByTagRule("glucose", "other_medications"),
+            MetricByTagRule("glucose", "context"),
             MetricByTagCombinationRule("glucose", listOf("unhealthy", "time_of_day")),
             TrendRule("glucose"),
             TrendRule("bmi"),
@@ -684,6 +698,7 @@ object DiabetesDefinitions {
         "tag_other_medication",
         "group_custom",
         "group_time_of_day",
+        "group_context",
         "medication",
         "taken",
         "missed",

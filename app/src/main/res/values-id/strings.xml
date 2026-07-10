@@ -76,6 +76,7 @@
     <string name="group_other_medications">Obat Lainnya</string>
     <string name="group_custom">Kustom</string>
     <string name="group_time_of_day">Waktu</string>
+    <string name="group_context">Konteks kesehatan</string>
     <string name="tag_walking">Jalan kaki</string>
     <string name="tag_cardio">Kardio</string>
     <string name="tag_stretching">Peregangan</string>

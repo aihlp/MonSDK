@@ -54,7 +54,10 @@ class DiabetesProgramFixtureTest {
             ),
             contextMappings.map { it.recordType }.toSet()
         )
-        assertTrue(contextMappings.all { it.metricMappings.isEmpty() })
+        // Context-tag mappings still carry non-empty metricMappings: the raw value (steps count,
+        // sleep hours, etc.) is stored as a hidden measurement for SensorDataCard and correlation
+        // findings, in addition to the derived boolean tag from the sensor rule below.
+        assertTrue(contextMappings.all { it.metricMappings.isNotEmpty() })
         assertTrue(contextMappings.all { it.rules.isNotEmpty() })
         assertTrue(module.program.integrations.backgroundReadEnabled)
         assertTrue(module.program.integrations.hardwareSensors.isNotEmpty())
@@ -210,7 +213,7 @@ class DiabetesProgramFixtureTest {
             module.program.tagGroups.map { it.id }
         )
         assertEquals(
-            listOf("healthy", "unhealthy", "meal_context", "symptoms", "other_medications", "custom", "time_of_day"),
+            listOf("healthy", "unhealthy", "meal_context", "symptoms", "other_medications", "custom", "time_of_day", "context"),
             module.analytics.tagGroups.map { it.key }
         )
     }

@@ -100,8 +100,15 @@ object BloodPressureDefinitions {
             MetricComponent("systolic", "SYS", "mmHg", 70..220, 90..129, 80..139, MetricInputStyle.VerticalWheel, vitalPalette, defaultValue = 120, labelKey = "metric_systolic"),
             MetricComponent("diastolic", "DIA", "mmHg", 40..140, 60..79, 50..89, MetricInputStyle.VerticalWheel, vitalPalette, defaultValue = 80, labelKey = "metric_diastolic"),
             MetricComponent("pulse", "Pulse", "bpm", 40..180, 60..100, 50..110, MetricInputStyle.HorizontalWheel, vitalPalette, AggregationStrategy.Average, defaultValue = 70, labelKey = "pulse"),
-            MetricComponent("dose", "Dose", "mg", 0..1000, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, defaultValue = null, isRequired = false, labelKey = "dose")
-        ),
+            MetricComponent("dose", "Dose", "mg", 0..1000, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, defaultValue = null, isRequired = false, labelKey = "dose"),
+            // Hidden Health Connect context metrics: not manually entered (isVisible/isTracked = false),
+            // but stored as real measurements so SensorDataCard and correlation rules have actual values
+            // to work with instead of only a derived boolean tag.
+            MetricComponent("steps", "Steps", "steps", 0..50000, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("exercise", "Exercise", "min", 0..600, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("sleep", "Sleep", "hours", 0..24, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false),
+            MetricComponent("weight", "Weight", "kg", 30..250, inputStyle = MetricInputStyle.NumericField, palette = vitalPalette, aggregationStrategy = AggregationStrategy.Average, defaultValue = null, isRequired = false, isTracked = false, isVisible = false)
+        ) + HealthContextCatalog.hiddenSensorMetricComponents(vitalPalette),
         recordSchema = RecordField.entries,
         tagGroups = listOf(
             TagGroupDefinition(
@@ -349,7 +356,7 @@ object BloodPressureDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.STEPS,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("count" to "steps"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Daily Steps",
                     complianceReason = "Activity level and exercise patterns correlate with blood pressure regulation.",
@@ -364,7 +371,7 @@ object BloodPressureDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.EXERCISE,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("durationMinutes" to "exercise"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Exercise Sessions",
                     complianceReason = "Physical activity duration and frequency impact blood pressure management.",
@@ -379,7 +386,7 @@ object BloodPressureDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.SLEEP,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("durationHours" to "sleep"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Sleep Duration",
                     complianceReason = "Sleep quality and quantity significantly affect blood pressure levels and cardiovascular health.",
@@ -394,7 +401,7 @@ object BloodPressureDefinitions {
                 ),
                 HealthConnectMapping(
                     recordType = HealthConnectRecordType.WEIGHT,
-                    metricMappings = emptyMap(),
+                    metricMappings = mapOf("weight" to "weight"),
                     role = HealthConnectMappingRole.CONTEXT_TAG,
                     complianceLabel = "Body Weight",
                     complianceReason = "Weight management is essential for blood pressure control and overall hypertension management.",
@@ -459,6 +466,7 @@ object BloodPressureDefinitions {
                 "group_other_medications",
                 "group_custom",
                 "group_time_of_day",
+                "group_context",
                 "tag_walking",
                 "tag_cardio",
                 "tag_stretching",
@@ -605,7 +613,11 @@ object BloodPressureDefinitions {
             DimensionSpec("symptoms", "Symptoms", "group_symptoms", DimensionRole.Symptom),
             DimensionSpec("other_medications", "Other Medications", "group_other_medications", DimensionRole.Medication),
             DimensionSpec("custom", "Custom", "group_custom", DimensionRole.Custom),
-            DimensionSpec("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System)
+            DimensionSpec("time_of_day", "Time of day", "group_time_of_day", DimensionRole.System),
+            // Health Connect sensor-derived tags (Active Walking, Workout, Good Sleep, weight above
+            // target). System role: these are auto-generated from device data, never user-forgotten,
+            // so MetricByTagRule can use the reliable WITH/WITHOUT partition (AUTOMATIC_TAG_RELIABILITY).
+            DimensionSpec("context", "Health context", "group_context", DimensionRole.System)
         ),
         rules = listOf(
             AdherenceRule(actionKey = "medication", positiveStatus = "taken", negativeStatus = "missed"),
@@ -613,8 +625,11 @@ object BloodPressureDefinitions {
             FrequentTagRule(groupKey = "healthy"),
             FrequentTagRule(groupKey = "unhealthy"),
             FrequentTagRule(groupKey = "other_medications"),
+            FrequentTagRule(groupKey = "context"),
             FrequentTagCombinationRule(groups = listOf("unhealthy", "symptoms")),
             MetricByTagRule(metricKey = "systolic", tagGroupKey = "unhealthy"),
+            MetricByTagRule(metricKey = "systolic", tagGroupKey = "context"),
+            MetricByTagRule(metricKey = "diastolic", tagGroupKey = "context"),
             MetricByActionStatusRule(metricKey = "systolic", actionKey = "medication", statuses = listOf("taken", "missed")),
             ExtremeValueRule(metricKey = "systolic", mode = "highest"),
             // No "lowest" rule: systolic has no dangerousLow configured (see comment above), so it

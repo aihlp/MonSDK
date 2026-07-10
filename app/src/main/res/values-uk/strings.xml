@@ -76,6 +76,7 @@
     <string name="group_other_medications">Інші ліки</string>
     <string name="group_custom">Своє</string>
     <string name="group_time_of_day">Час доби</string>
+    <string name="group_context">Контекст здоров\'я</string>
     <string name="tag_walking">Прогулянка</string>
     <string name="tag_cardio">Кардіо</string>
     <string name="tag_stretching">Розминка</string>

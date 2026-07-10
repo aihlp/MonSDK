@@ -32,20 +32,23 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: ./gradlew testBloodpressureDebugUnitTest testGlucoseDebugUnitTest testMoodDebugUnitTest --console=plain
 
-      - name: Assemble debug APK
-        run: ./gradlew assembleDebug --console=plain
+      - name: Assemble debug APKs
+        run: ./gradlew assembleBloodpressureDebug assembleGlucoseDebug assembleMoodDebug --console=plain
 
       - name: Generate lint report
-        run: ./gradlew lintDebug --console=plain
+        run: ./gradlew lintBloodpressureDebug lintGlucoseDebug lintMoodDebug --console=plain
         continue-on-error: true
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/bloodpressure/debug/app-bloodpressure-debug.apk
+            app/build/outputs/apk/glucose/debug/app-glucose-debug.apk
+            app/build/outputs/apk/mood/debug/app-mood-debug.apk
 
       - name: Upload lint report
         if: always()
@@ -53,5 +56,9 @@ jobs:
         with:
           name: lint-debug-report
           path: |
-            app/build/reports/lint-results-debug.html
-            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+            app/build/reports/lint-results-bloodpressureDebug.html
+            app/build/reports/lint-results-glucoseDebug.html
+            app/build/reports/lint-results-moodDebug.html
+            app/build/intermediates/lint_intermediate_text_report/bloodpressureDebug/lintReportBloodpressureDebug/lint-results-bloodpressureDebug.txt
+            app/build/intermediates/lint_intermediate_text_report/glucoseDebug/lintReportGlucoseDebug/lint-results-glucoseDebug.txt
+            app/build/intermediates/lint_intermediate_text_report/moodDebug/lintReportMoodDebug/lint-results-moodDebug.txt
