@@ -516,22 +516,25 @@ private fun PremiumSettings(viewModel: MedViewModel) {
         viewModel.billingManager.connect(config)
     }
 
+    val statusText = when (val current = status) {
+        is PremiumStatus.Trial -> stringResource(R.string.premium_trial_until, current.expiresAt.toString().take(10))
+        PremiumStatus.Basic -> stringResource(R.string.premium_basic_plan)
+        is PremiumStatus.Premium -> when (current.productId) {
+            "promo_lifetime" -> stringResource(R.string.premium_unlimited_promo)
+            "promo_extended" -> stringResource(R.string.premium_extended_promo, current.expiresAt?.toString()?.take(10).orEmpty())
+            else -> stringResource(R.string.premium_active_subscription)
+        }
+    }
+    val isPremium = status is PremiumStatus.Premium
+
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            when (val current = status) {
-                is PremiumStatus.Trial -> stringResource(R.string.premium_trial_until, current.expiresAt.toString().take(10))
-                PremiumStatus.Basic -> stringResource(R.string.premium_basic_plan)
-                is PremiumStatus.Premium -> when (current.productId) {
-                    "promo_lifetime" -> stringResource(R.string.premium_unlimited_promo)
-                    "promo_extended" -> stringResource(R.string.premium_extended_promo, current.expiresAt?.toString()?.take(10).orEmpty())
-                    else -> stringResource(R.string.premium_active_subscription)
-                }
-            },
+            statusText,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge
         )
         Button(onClick = { showDialog = true }) {
-            Text(if (status is PremiumStatus.Premium) stringResource(R.string.manage) else stringResource(R.string.upgrade))
+            Text(if (isPremium) stringResource(R.string.manage) else stringResource(R.string.upgrade))
         }
     }
 
@@ -546,23 +549,33 @@ private fun PremiumSettings(viewModel: MedViewModel) {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Restate the current plan here too — this dialog is the one place users
+                    // check "am I premium?", so it must answer that on its own, not just imply
+                    // it via which buttons happen to be visible.
+                    Text(
+                        statusText,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (isPremium) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
                     Text(stringResource(R.string.premium_restore_note))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                    Button(
-                        enabled = activity != null,
-                        onClick = {
-                            activity?.let { viewModel.billingManager.launchPurchase(it, config.monthlyProductId) }
+                    if (!isPremium) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                        Button(
+                            enabled = activity != null,
+                            onClick = {
+                                activity?.let { viewModel.billingManager.launchPurchase(it, config.monthlyProductId) }
+                            }
+                        ) { Text(stringResource(R.string.premium_monthly_price)) }
+                        FilledTonalButton(
+                            enabled = activity != null,
+                            onClick = {
+                                activity?.let { viewModel.billingManager.launchPurchase(it, config.yearlyProductId) }
+                            }
+                        ) { Text(stringResource(R.string.premium_yearly_price)) }
                         }
-                    ) { Text(stringResource(R.string.premium_monthly_price)) }
-                    FilledTonalButton(
-                        enabled = activity != null,
-                        onClick = {
-                            activity?.let { viewModel.billingManager.launchPurchase(it, config.yearlyProductId) }
-                        }
-                    ) { Text(stringResource(R.string.premium_yearly_price)) }
                     }
                     TextButton(onClick = { viewModel.billingManager.restorePurchases() }) {
                         Text(stringResource(R.string.restore_purchase))
@@ -621,10 +634,14 @@ private fun SettingsSection(section: SettingsSectionType, viewModel: MedViewMode
                 healthConnectDataSource = viewModel.healthConnectDataSource
             )
         SettingsSectionType.UnitsSection ->
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.units)) },
-                supportingContent = { Text(stringResource(R.string.units_summary)) }
-            )
+            Column {
+                Text(stringResource(R.string.units), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.units_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         SettingsSectionType.RemindersSection ->
             RemindersSettings(viewModel, context, reminders)
         SettingsSectionType.DataExportImportSection ->

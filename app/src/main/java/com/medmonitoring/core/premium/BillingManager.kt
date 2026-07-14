@@ -128,6 +128,10 @@ class BillingManager @Inject constructor(
         if (purchase.purchaseState != com.android.billingclient.api.Purchase.PurchaseState.PURCHASED) return
         val productId = purchase.products.firstOrNull() ?: return
         premiumRepository.updateSubscription(productId, purchase.purchaseToken)
+        // A confirmed purchase supersedes any earlier billing error (e.g. a "product not
+        // available" race hit before product details finished loading) — without this, that
+        // stale message stays in _state forever since nothing else ever clears it.
+        _state.value = _state.value.copy(message = null)
         if (!purchase.isAcknowledged) {
             client.acknowledgePurchase(
                 AcknowledgePurchaseParams.newBuilder()
