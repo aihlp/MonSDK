@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      Health Connect permissions scoped to the pulse program. The base (BP reference) manifest is
+      merged in; here we add the two permissions pulse needs that the base manifest doesn't grant
+      (resting heart rate, oxygen saturation) and drop permissions this program never reads.
+    -->
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+
+    <!-- Pulse program does not track blood pressure or weight. -->
+    <uses-permission
+        android:name="android.permission.health.READ_BLOOD_PRESSURE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.health.READ_WEIGHT"
+        tools:node="remove" />
+</manifest>

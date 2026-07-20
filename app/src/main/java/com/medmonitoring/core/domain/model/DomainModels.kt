@@ -8,7 +8,7 @@ enum class SourceType { MANUAL, HEALTH_CONNECT, SYSTEM_SENSOR }
 enum class AggregationStrategy { None, Average, Median, Max, Min }
 enum class RecordFlag { Normal, Alert, Anomaly }
 enum class MedicationStatus { TAKEN, MISSED, NOT_RECORDED }
-enum class MetricType { BLOOD_PRESSURE, PULSE, MEDICATION_ADHERENCE }
+enum class MetricType { BLOOD_PRESSURE, PULSE, MEDICATION_ADHERENCE, RESTING_HEART_RATE, OXYGEN_SATURATION }
 enum class WidgetType {
     GraphWidget,
     DateTimeWidget,
@@ -45,7 +45,9 @@ enum class HealthConnectRecordType {
     STEPS,
     WEIGHT,
     EXERCISE,
-    SLEEP
+    SLEEP,
+    RESTING_HEART_RATE,
+    OXYGEN_SATURATION
 }
 enum class HealthConnectMappingRole { PRIMARY_METRIC, CONTEXT_TAG }
 enum class RecordField {
@@ -58,6 +60,8 @@ enum class RecordField {
     Systolic,
     Diastolic,
     Pulse,
+    RestingHeartRate,
+    OxygenSaturation,
     HealthyTags,
     UnhealthyTags,
     SymptomTags,

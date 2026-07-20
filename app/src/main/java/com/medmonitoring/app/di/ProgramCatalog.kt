@@ -5,6 +5,7 @@ import com.medmonitoring.core.program.ProgramModuleDefinition
 import com.medmonitoring.program.bloodpressure.BloodPressureProgramModule
 import com.medmonitoring.program.diabetes.DiabetesProgramModule
 import com.medmonitoring.program.mood.MoodProgramModule
+import com.medmonitoring.program.pulse.PulseProgramModule
 
 /**
  * Registry of all program modules shipped in this template. The active program for a build is
@@ -19,7 +20,8 @@ object ProgramCatalog {
     val all: List<ProgramModuleDefinition> = listOf(
         BloodPressureProgramModule,
         DiabetesProgramModule,
-        MoodProgramModule
+        MoodProgramModule,
+        PulseProgramModule
     )
 
     fun byProgramId(programId: String): ProgramModuleDefinition =
