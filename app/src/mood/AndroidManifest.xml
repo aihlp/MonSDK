@@ -3,17 +3,47 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      Health Connect permissions scoped to the mood program. It only uses steps, exercise and sleep
-      as context signals, so vital-sign permissions inherited from the BP reference manifest are
-      removed here.
+      Health Connect permissions scoped to the mood ("Mental Health Diary | Emotions") program.
+      The base (BP reference) manifest in app/src/main/AndroidManifest.xml is merged in; this
+      program has no primary Health Connect metric of its own (mood/energy are always manually
+      entered on a 1-10 scale) and uses only steps, exercise and sleep as CONTEXT_TAG correlation
+      signals, so every vital-sign permission inherited from the reference manifest is removed
+      below. Every retained permission maps to an active entry in
+      MoodDefinitions.program.integrations.healthConnectMappings - see that file for the
+      complianceLabel/complianceReason shown to the user (Settings > Sensor Laboratory and the
+      Statistics sensor data cards).
     -->
+    <!-- Not requested: mood/energy tracking has no cardiovascular use case, so blood pressure is
+         not a justifiable correlation signal for this app. -->
     <uses-permission
         android:name="android.permission.health.READ_BLOOD_PRESSURE"
         tools:node="remove" />
+    <!-- Not requested: no heart-rate-based feature exists in this program. -->
     <uses-permission
         android:name="android.permission.health.READ_HEART_RATE"
         tools:node="remove" />
+    <!-- Not requested: body weight has no mood/energy correlation feature in this program. -->
     <uses-permission
         android:name="android.permission.health.READ_WEIGHT"
         tools:node="remove" />
+
+    <!-- CONTEXT_TAG. UI: Settings > Sensor Laboratory toggle + card; feeds the auto-generated
+         "Active Walking" tag (>=3000 steps) in the Health context tag group and Statistics
+         correlation findings ("physical activity significantly influences mood, energy, and
+         mental health outcomes"). -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+
+    <!-- CONTEXT_TAG. Grants only ExerciseSessionRecord duration; Health Connect bundles
+         CyclingPedalingCadenceRecord under this same permission by platform design - cadence is
+         never read or stored by this app. UI: Settings > Sensor Laboratory toggle + card; feeds
+         the auto-generated "Workout" tag (>=10 min) in the Health context tag group and Statistics
+         correlation findings ("exercise is a scientifically-proven intervention for improving mood
+         and mental wellness"). -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+
+    <!-- CONTEXT_TAG. UI: Settings > Sensor Laboratory toggle + card; feeds the auto-generated
+         "Good Sleep" tag (>=7 h) in the Health context tag group and Statistics correlation
+         findings ("sleep quality and quantity are fundamental factors affecting mood, energy, and
+         cognitive function"). -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
 </manifest>

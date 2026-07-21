@@ -236,6 +236,8 @@ class AnalyticsEngine @Inject constructor() {
                 HealthConnectRecordType.WEIGHT -> "weight"
                 HealthConnectRecordType.EXERCISE -> "exercise"
                 HealthConnectRecordType.SLEEP -> "sleep"
+                HealthConnectRecordType.RESTING_HEART_RATE -> "resting_heart_rate"
+                HealthConnectRecordType.OXYGEN_SATURATION -> "oxygen_saturation"
             }
 
             val values = sorted.mapNotNull { it.measurement(metricKey)?.value }.take(20)
@@ -253,6 +255,8 @@ class AnalyticsEngine @Inject constructor() {
                         HealthConnectRecordType.WEIGHT -> "kg"
                         HealthConnectRecordType.EXERCISE -> "min"
                         HealthConnectRecordType.SLEEP -> "hours"
+                        HealthConnectRecordType.RESTING_HEART_RATE -> "bpm"
+                        HealthConnectRecordType.OXYGEN_SATURATION -> "%"
                     },
                     latestValue = values.firstOrNull(),
                     last20Values = values.reversed(),

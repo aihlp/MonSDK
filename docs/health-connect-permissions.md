@@ -1,41 +1,72 @@
-# Health Connect permissions by product vertical
+# Health Connect permissions by product flavor
 
-Health Connect permissions must match the active product vertical. Do not ship a broad manifest that requests every health permission supported by the template.
+Health Connect permissions must match the active flavor's program **exactly**: no permission the
+program never reads, and no permission the program reads but never declares. Play's Health Connect
+permissions review flags the first case as undisclosed data collection; the second case is a
+functional bug, because Android will never grant a runtime permission the manifest doesn't declare
+-- that record type silently returns nothing.
 
-## Reference blood-pressure app
+## How permission scoping actually works here
 
-The reference app may request:
+- `app/src/main/AndroidManifest.xml` is the **blood-pressure reference manifest**: it declares
+  `READ_BLOOD_PRESSURE`, `READ_HEART_RATE`, `READ_STEPS`, `READ_EXERCISE`, `READ_SLEEP`,
+  `READ_WEIGHT`, `READ_HEALTH_DATA_IN_BACKGROUND`. Every flavor merges this manifest in.
+- The permissions actually *requested* at runtime are never hand-maintained -- they're computed by
+  `HealthConnectDataSource.requiredPermissions` directly from the active program's
+  `integrations.healthConnectMappings` (see `PulseDefinitions.kt`, `DiabetesDefinitions.kt`, etc.).
+- Because a permission must be manifest-declared before it can ever be requested, **each flavor's
+  merged manifest must declare precisely the permission set implied by its own
+  `healthConnectMappings`** -- not a superset, not a subset.
 
-- `android.permission.health.READ_BLOOD_PRESSURE`
-- `android.permission.health.READ_HEART_RATE`
-- optional context permissions if enabled by the product:
-  - `READ_STEPS`
-  - `READ_EXERCISE`
-  - `READ_SLEEP`
-  - `READ_WEIGHT`
+## Per-flavor manifest overrides
 
-It must not request `READ_BLOOD_GLUCOSE`.
+The bloodpressure flavor needs no override: its program's `healthConnectMappings` (blood pressure,
+heart rate, steps, exercise, sleep, weight) is exactly the base set.
 
-## Diabetes / glucose app
+Every other flavor needs `app/src/<flavor>/AndroidManifest.xml` that:
+- removes (`tools:node="remove"`) any base permission its program doesn't map;
+- adds a plain `<uses-permission>` for any permission its program maps that the base manifest
+  doesn't already grant.
 
-A glucose product should request:
+```xml
+<!-- app/src/<flavor>/AndroidManifest.xml -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-- `android.permission.health.READ_BLOOD_GLUCOSE`
+    <!-- Add anything this program reads that the base (BP reference) manifest doesn't have. -->
+    <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
 
-It should add only the context permissions it actually uses, for example steps or exercise if those are part of the glucose analytics design.
+    <!-- Remove anything the base manifest grants that this program never reads. -->
+    <uses-permission
+        android:name="android.permission.health.READ_HEART_RATE"
+        tools:node="remove" />
+</manifest>
+```
 
-## Mood, activity, medication, and other verticals
+Existing examples: `app/src/glucose/AndroidManifest.xml`, `app/src/mood/AndroidManifest.xml`,
+`app/src/pulse/AndroidManifest.xml`.
 
-- Mood tracking usually does not need Health Connect permissions unless it uses sleep/activity context.
-- Activity tracking should request only activity-related permissions such as steps/exercise.
-- Medication-only tracking may not need Health Connect permissions.
-- Any new vertical must add a manifest test proving unnecessary permissions are absent.
+## The failure mode that actually happened
+
+A new flavor (`pulse`) shipped without an `app/src/pulse/AndroidManifest.xml` at all, so it
+silently inherited the full base set. It over-requested `READ_BLOOD_PRESSURE` and `READ_WEIGHT` --
+permissions its program never reads, the same category of problem that got the *blood-pressure*
+manifest rejected before it was scoped down -- and it never declared `READ_RESTING_HEART_RATE` or
+`READ_OXYGEN_SATURATION`, which two of its own primary metrics actually need. There is no compiler
+error for a missing manifest file; nothing catches this except deliberately checking for it.
 
 ## Required handoff test
 
-For every derived app:
+For every new or changed flavor:
 
-- [ ] list required Health Connect mappings in the program definition;
-- [ ] list matching manifest permissions;
-- [ ] run a test that rejects unrelated permissions;
-- [ ] verify Android permission rationale text matches the selected permissions.
+- [ ] list every Health Connect record type the program reads in `integrations.healthConnectMappings`;
+- [ ] create or update `app/src/<flavor>/AndroidManifest.xml` so its merged permission set equals
+      that list exactly;
+- [ ] run `HealthConnectManifestScopeTest`
+      (`./gradlew testBloodpressureDebugUnitTest --tests "*HealthConnectManifestScopeTest"`) --
+      it asserts this equality for every flavor registered in `ProgramCatalog` and fails the build
+      the same way it would have caught the pulse gap above;
+- [ ] confirm every mapping declares a non-empty `complianceLabel` / `complianceReason` -- this is
+      what renders in the in-app Sensor Laboratory / Health Connect settings section
+      (`SensorLaboratory.kt`) and is what satisfies Play's "explain why you use this permission"
+      requirement.

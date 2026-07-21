@@ -25,6 +25,14 @@
       "appName": "Mental Health Diary | Emotions",
       "versionCode": 302,
       "versionName": "3.2"
+    },
+    {
+      "name": "pulse",
+      "applicationId": "com.flycode.pulse",
+      "program": "pulse-oxygen-monitor",
+      "appName": "Pulse | Oxygen Level",
+      "versionCode": 302,
+      "versionName": "3.2"
     }
   ]
 }

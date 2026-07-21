@@ -4,7 +4,9 @@ import androidx.health.connect.client.records.BloodGlucoseRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -66,6 +68,8 @@ class HealthConnectMapper @Inject constructor() {
         is WeightRecord -> HealthConnectRecordType.WEIGHT
         is ExerciseSessionRecord -> HealthConnectRecordType.EXERCISE
         is SleepSessionRecord -> HealthConnectRecordType.SLEEP
+        is RestingHeartRateRecord -> HealthConnectRecordType.RESTING_HEART_RATE
+        is OxygenSaturationRecord -> HealthConnectRecordType.OXYGEN_SATURATION
         else -> null
     }
 
@@ -80,6 +84,8 @@ class HealthConnectMapper @Inject constructor() {
         is WeightRecord -> mapOf("weight" to weight.inKilograms)
         is ExerciseSessionRecord -> mapOf("durationMinutes" to Duration.between(startTime, endTime).toMinutes().toDouble())
         is SleepSessionRecord -> mapOf("durationHours" to Duration.between(startTime, endTime).toMinutes() / 60.0)
+        is RestingHeartRateRecord -> mapOf("beatsPerMinute" to beatsPerMinute.toDouble())
+        is OxygenSaturationRecord -> mapOf("percentage" to percentage.value)
         else -> emptyMap()
     }
 
@@ -91,6 +97,8 @@ class HealthConnectMapper @Inject constructor() {
         is WeightRecord -> time
         is ExerciseSessionRecord -> startTime
         is SleepSessionRecord -> startTime
+        is RestingHeartRateRecord -> time
+        is OxygenSaturationRecord -> time
         else -> Instant.now()
     }
 }

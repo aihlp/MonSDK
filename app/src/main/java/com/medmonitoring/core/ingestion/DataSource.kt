@@ -9,7 +9,9 @@ import androidx.health.connect.client.records.BloodGlucoseRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -136,4 +138,6 @@ internal val HealthConnectRecordType.recordClass: KClass<out Record>
         HealthConnectRecordType.WEIGHT -> WeightRecord::class
         HealthConnectRecordType.EXERCISE -> ExerciseSessionRecord::class
         HealthConnectRecordType.SLEEP -> SleepSessionRecord::class
+        HealthConnectRecordType.RESTING_HEART_RATE -> RestingHeartRateRecord::class
+        HealthConnectRecordType.OXYGEN_SATURATION -> OxygenSaturationRecord::class
     }
