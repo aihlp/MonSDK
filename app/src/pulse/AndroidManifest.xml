@@ -3,18 +3,51 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      Health Connect permissions scoped to the pulse program. The base (BP reference) manifest is
-      merged in; here we add the two permissions pulse needs that the base manifest doesn't grant
-      (resting heart rate, oxygen saturation) and drop permissions this program never reads.
+      Health Connect permissions scoped to the pulse ("Pulse | Oxygen Level") program. The base (BP
+      reference) manifest in app/src/main/AndroidManifest.xml is merged in; this file adds the two
+      permissions pulse needs that the reference manifest doesn't already grant (resting heart
+      rate, oxygen saturation) and removes permissions this program never reads. Every permission
+      maps to an active entry in PulseDefinitions.program.integrations.healthConnectMappings - see
+      that file for the complianceLabel/complianceReason shown to the user (Settings > Sensor
+      Laboratory and the Statistics sensor data cards).
     -->
+    <!-- PRIMARY_METRIC (resting_heart_rate). Distinct Health Connect permission from
+         READ_HEART_RATE - RestingHeartRateRecord is a separate record class. UI: Record screen
+         "Resting Heart Rate" wheel input, Graph "Resting" line, Statistics dashboard
+         "Average Resting" card. -->
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <!-- PRIMARY_METRIC (oxygen_saturation). UI: Record screen "Oxygen Saturation" wheel input,
+         Graph "Oxygen" line, Statistics dashboard "Average Oxygen" card. -->
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
 
-    <!-- Pulse program does not track blood pressure or weight. -->
+    <!-- Not requested: this app tracks pulse/oxygen, not hypertension - no blood-pressure feature
+         exists. -->
     <uses-permission
         android:name="android.permission.health.READ_BLOOD_PRESSURE"
         tools:node="remove" />
+    <!-- Not requested: no weight-based feature exists in this program. -->
     <uses-permission
         android:name="android.permission.health.READ_WEIGHT"
         tools:node="remove" />
+
+    <!-- PRIMARY_METRIC (pulse, inherited unmodified from the base manifest). UI: Record screen
+         horizontal-wheel input, Graph Pulse line, Statistics dashboard "Average Pulse" card. -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+
+    <!-- CONTEXT_TAG (inherited unmodified from the base manifest). UI: Settings > Sensor
+         Laboratory toggle + card; feeds the auto-generated "Active Walking" tag (>=3000 steps) in
+         the Health context tag group and Statistics correlation findings. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+
+    <!-- CONTEXT_TAG (inherited unmodified from the base manifest). Grants only
+         ExerciseSessionRecord duration; Health Connect bundles CyclingPedalingCadenceRecord under
+         this same permission by platform design - cadence is never read or stored by this app. UI:
+         Settings > Sensor Laboratory toggle + card; feeds the auto-generated "Workout" tag
+         (>=10 min) in the Health context tag group and Statistics correlation findings. -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+
+    <!-- CONTEXT_TAG (inherited unmodified from the base manifest). UI: Settings > Sensor
+         Laboratory toggle + card; feeds the auto-generated "Good Sleep" tag (>=7 h) in the Health
+         context tag group and Statistics correlation findings. -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
 </manifest>

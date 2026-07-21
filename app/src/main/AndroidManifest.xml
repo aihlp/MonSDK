@@ -8,12 +8,44 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!--
+      Health Connect permission set for the Blood Pressure / Hypertension flavor (this is the
+      reference manifest: bloodpressure ships it unmodified; every other flavor merges this in and
+      then adds/removes permissions via tools:node in its own AndroidManifest.xml override, see
+      app/src/<flavor>/AndroidManifest.xml). Each permission below is requested ONLY because a
+      HealthConnectMapping in BloodPressureDefinitions.kt actively reads that record type - see
+      program.integrations.healthConnectMappings there for the complianceLabel/complianceReason
+      shown to the user for each one. Do not add a permission here without a matching mapping.
+    -->
+    <!-- PRIMARY_METRIC (systolic/diastolic). UI: Record screen paired vertical-wheel input,
+         Graph SYS/DIA lines, Statistics dashboard "Average SYS"/"Average DIA" cards. -->
     <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
+    <!-- PRIMARY_METRIC (pulse). UI: Record screen horizontal-wheel input, Graph Pulse line +
+         heart-point overlay, Statistics dashboard "Average Pulse" card. -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <!-- CONTEXT_TAG, read-only correlation signal (never manually entered). UI: Settings > Sensor
+         Laboratory toggle + live value card with compliance reason; feeds the auto-generated
+         "Active Walking" tag (>=3000 steps) shown in the record screen's Health context tag group
+         and in Statistics correlation findings. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <!-- CONTEXT_TAG. Grants access only to ExerciseSessionRecord duration; Health Connect bundles
+         CyclingPedalingCadenceRecord under this same permission by platform design (androidx docs:
+         both records share android.permission.health.READ_EXERCISE) - cadence/power/speed are never
+         read or stored by this app. UI: Settings > Sensor Laboratory toggle + card; feeds the
+         auto-generated "Workout" tag (>=10 min) in the Health context tag group and Statistics
+         correlation findings. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <!-- CONTEXT_TAG. UI: Settings > Sensor Laboratory toggle + card; feeds the auto-generated
+         "Good Sleep" tag (>=7 h) in the Health context tag group and Statistics correlation
+         findings. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <!-- CONTEXT_TAG. UI: Settings > Sensor Laboratory toggle + card; feeds the auto-generated
+         weight-above-target context tag in the Health context tag group and Statistics
+         correlation findings. -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <!-- Lets the periodic background sync worker (PeriodicSyncWorker) pull new records on the
+         hourly schedule shown as "Configured health data syncs every hour" in Settings > Health
+         Connect, instead of only syncing while the app is in the foreground. -->
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <application

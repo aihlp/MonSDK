@@ -3,15 +3,60 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      Health Connect permissions scoped to the glucose program. The base (BP reference) manifest is
-      merged in; here we add glucose's primary metric permission and drop permissions this program
-      never reads. Blood pressure is kept on purpose: it is read as a CONTEXT signal for sugar
-      patients (transformed into a "High BP" tag by the program tag matrix).
+      Health Connect permissions scoped to the glucose ("Sugar Level | Diabetes Control") program.
+      The base (BP reference) manifest in app/src/main/AndroidManifest.xml is merged in; this file
+      adds glucose's own primary-metric permission and removes permissions this program never
+      reads. Every permission must map to an active entry in
+      DiabetesDefinitions.program.integrations.healthConnectMappings - see that file for the
+      complianceLabel/complianceReason shown to the user for each one (Settings > Sensor Laboratory
+      and the Statistics sensor data cards).
+
+      Google Play policy note (Health Connect Permissions policy - "Excessive data access for
+      declared feature(s)"): this app was rejected for requesting BLOOD_PRESSURE and EXERCISE
+      without sufficient justification for a glucose-monitoring app. Both are still declared below
+      as CONTEXT_TAG correlation signals (kept in from the base manifest), but that framing is
+      exactly what Google's review considered NOT critical to the app's declared function. If the
+      permission is retained, the Play Console Health Connect declaration form must explicitly
+      justify each one; otherwise remove the mapping in DiabetesDefinitions.kt and this
+      tools:node="remove" entry to drop it from the manifest.
     -->
+    <!-- PRIMARY_METRIC. UI: Record screen glucose wheel, Graph glucose line + safe-zone band,
+         Statistics dashboard "Average Glucose" card. -->
     <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
+
+    <!-- CONTEXT_TAG - read only as a cross-context cardiovascular signal for diabetics, never
+         entered manually in this app. UI: Settings > Sensor Laboratory toggle + card; feeds the
+         auto-generated "High BP" tag (>=140/90) in the Health context tag group and Statistics
+         correlation findings. FLAGGED by Google Play review as excessive for this app's declared
+         glucose-monitoring purpose - see policy note above. -->
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
 
     <!-- Glucose program does not track heart rate. -->
     <uses-permission
         android:name="android.permission.health.READ_HEART_RATE"
         tools:node="remove" />
+
+    <!-- CONTEXT_TAG. Grants only ExerciseSessionRecord duration; Health Connect bundles
+         CyclingPedalingCadenceRecord under this same permission by platform design - cadence is
+         never read or stored by this app. UI: Settings > Sensor Laboratory toggle + card; feeds
+         the auto-generated "Workout" tag (>=10 min) in the Health context tag group and Statistics
+         correlation findings. FLAGGED by Google Play review (as "CyclingPedalingCadence/
+         ExerciseSession") as excessive for this app's declared glucose-monitoring purpose - see
+         policy note above. -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+
+    <!-- CONTEXT_TAG. UI: Settings > Sensor Laboratory toggle + card; feeds the auto-generated
+         "Active Walking" tag (>=3000 steps) in the Health context tag group and Statistics
+         correlation findings. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+
+    <!-- CONTEXT_TAG. UI: Settings > Sensor Laboratory toggle + card; feeds the auto-generated
+         "Good Sleep" tag (>=7 h) in the Health context tag group and Statistics correlation
+         findings. -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+    <!-- PRIMARY_METRIC (feeds the computed BMI metric together with manually-entered height). UI:
+         Record screen weight/height composite input widget, Statistics dashboard "Average Weight"
+         and "Average BMI" cards. -->
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
 </manifest>
