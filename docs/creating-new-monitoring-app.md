@@ -1,21 +1,26 @@
 # Creating A New Monitoring App
 
-This guide describes the normal edit surface for turning MonSDK into a new monitoring app.
+This guide describes the normal edit surface for adding a new flavor to MonSDK. MonSDK ships
+several monitoring apps from one module via Android product flavors: `app/program-flavors.json`
+declares the flavor, `app/src/<flavor>/` holds its per-flavor resources and manifest override, and
+`ProgramCatalog.kt` registers its program module. There is no per-app fork/rename step -- every
+flavor lives in this project side by side.
 
-## 1. Rename App Identity
+## 1. Register The Flavor
 
 Edit:
-- `settings.gradle`: project name.
-- `app/build.gradle`: `applicationId`.
-- `app/src/main/res/values/strings.xml`: `app_name`.
-- `app/src/main/AndroidManifest.xml`: deep-link scheme and `FileProvider` authorities.
+- `app/program-flavors.json`: add an entry (`name`, `applicationId`, `program` id, `appName`,
+  `versionCode`, `versionName`).
+- `app/src/<flavor>/res/values/strings.xml`: `app_name` (create the flavor's `res/values` dir if new).
+- `app/src/<flavor>/AndroidManifest.xml`: only needed once you've defined the program's Health
+  Connect mappings in step 7 -- see that section.
 
 Keep Kotlin package renames as a separate mechanical change. Do it once, after tests pass with the new program config.
 
 ## 2. Change Branding
 
 Edit:
-- launcher icons in `app/src/main/res/mipmap-*` and `drawable`.
+- launcher icons in `app/src/<flavor>/res/mipmap-*` and `drawable`.
 - `ProgramVisualConfig` in the active program definition.
 - store/privacy copy outside the template source tree.
 
@@ -46,7 +51,8 @@ Define:
 - `ProgramAnalyticsSchema`
 - `ProgramRecordMapper`
 
-Then update `app/src/main/java/com/medmonitoring/app/di/ProgramModule.kt` to provide the new definitions and mapper.
+Then register the new module in `ProgramCatalog.all` in
+`app/src/main/java/com/medmonitoring/app/di/ProgramCatalog.kt`.
 
 ## 4. Add Metrics And Input Fields
 
@@ -156,16 +162,25 @@ Run `connectedDebugAndroidTest` only on a dedicated emulator or test device. Tha
 
 ## 11. Configure Permissions Per Vertical
 
-Do not ship every Health Connect permission in the base manifest. Match manifest permissions to the selected program mappings.
+`app/src/main/AndroidManifest.xml` is the blood-pressure reference manifest and is shared by every
+flavor -- do not edit it for a single vertical's needs, and do not assume a new flavor inheriting
+it unchanged is correct. Instead, add `app/src/<flavor>/AndroidManifest.xml` that adds whatever
+permissions this program's `healthConnectMappings` need beyond the base set, and removes
+(`tools:node="remove"`) whatever the base set grants that this program never reads. The merged
+result must equal the program's mappings exactly -- `HealthConnectManifestScopeTest` enforces this
+for every flavor registered in `ProgramCatalog` and will fail the build if a flavor's manifest is
+missing or out of sync.
 
 Examples:
-- blood pressure: `READ_BLOOD_PRESSURE`, optionally heart rate and selected context permissions;
-- diabetes/glucose: `READ_BLOOD_GLUCOSE`;
-- activity: steps/exercise only;
-- mood: usually no Health Connect permission unless sleep/activity context is part of the product;
-- medication-only: usually no Health Connect permission.
+- blood pressure: `READ_BLOOD_PRESSURE`, `READ_HEART_RATE`, plus selected context permissions --
+  this is the base set, so no override file is needed;
+- diabetes/glucose: base set minus `READ_HEART_RATE`, plus `READ_BLOOD_GLUCOSE`;
+- pulse/oxygen: base set minus `READ_BLOOD_PRESSURE`/`READ_WEIGHT`, plus
+  `READ_RESTING_HEART_RATE`/`READ_OXYGEN_SATURATION`;
+- mood: base set minus `READ_BLOOD_PRESSURE`/`READ_HEART_RATE`/`READ_WEIGHT`.
 
-See [health-connect-permissions.md](health-connect-permissions.md).
+See [health-connect-permissions.md](health-connect-permissions.md) for the full mechanism and the
+failure mode a missing override file causes.
 
 ## 12. Local Data And No-Backend Scope
 
@@ -177,13 +192,13 @@ The template is intentionally local-only. Do not add server, account, cloud sync
 
 ## Files Normally Edited For A New App
 
-- `settings.gradle`
-- `app/build.gradle`
-- `app/src/main/AndroidManifest.xml`
-- `app/src/main/res/values*/strings.xml`
-- `app/src/main/res/drawable*`
-- `app/src/main/res/mipmap*`
-- `app/src/main/java/com/medmonitoring/app/di/ProgramModule.kt`
+- `app/program-flavors.json`
+- `app/src/<flavor>/AndroidManifest.xml` (only if Health Connect mappings differ from the base set)
+- `app/src/<flavor>/res/values/strings.xml`
+- `app/src/<flavor>/res/drawable*`
+- `app/src/<flavor>/res/mipmap*`
+- `app/src/main/res/values*/strings.xml` (shared translatable keys)
+- `app/src/main/java/com/medmonitoring/app/di/ProgramCatalog.kt`
 - `app/src/main/java/com/medmonitoring/program/<your-program>/...`
 - tests under `app/src/test/java/com/medmonitoring`
 
